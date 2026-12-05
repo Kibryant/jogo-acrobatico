@@ -37,6 +37,12 @@ static func movement_v0(tickrate := 60) -> MovementConfig:
 	return MovementRig.load_config(tickrate)
 
 
+# movement_shoulder.tres as the configuration of one tickrate: the camera over the shoulder, the
+# default until TASK-12.16, which the suites of the aim line and of the grab are built on (F-222).
+static func movement_shoulder(tickrate := 60) -> MovementConfig:
+	return MovementRig.load_shoulder_config(tickrate)
+
+
 # combat_v0.tres as the configuration of one tickrate.
 static func combat_v0(tickrate := 60) -> CombatConfig:
 	return ChargedRig.load_combat(tickrate)

@@ -144,7 +144,7 @@ class Scene:
 func _rig(name: StringName, feet: Vector3, yaw: float) -> GrabRig:
 	return GrabRig.new(
 		name,
-		MovementRig.load_config(60),
+		MovementRig.load_shoulder_config(60),
 		GrabRig.load_combat(60),
 		FIRST_TICK,
 		feet,

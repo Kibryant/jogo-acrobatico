@@ -1,9 +1,9 @@
 [gd_resource type="Resource" script_class="MovementData" format=3]
 
-[ext_resource type="Script" path="res://data/movement_data.gd" id="1_movc0"]
+[ext_resource type="Script" path="res://data/movement_data.gd" id="1_movsh"]
 
 [resource]
-script = ExtResource("1_movc0")
+script = ExtResource("1_movsh")
 capsule_height_m = 1.8
 capsule_radius_m = 0.35
 max_slope_deg = 45.0
@@ -51,6 +51,6 @@ grapple_release_distance_m = 1.5
 grapple_block_pct = 50.0
 grapple_cooldown_ms = 6000
 aim_height_m = 1.6
-aim_side_m = 0.0
-aim_rise_m = 0.6
+aim_side_m = 0.8
+aim_rise_m = 0.0
 head_slide_speed_mps = 3.0

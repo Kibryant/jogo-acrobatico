@@ -5,6 +5,8 @@ extends GdUnitTestSuite
 
 const NetfoxTicks := preload("res://test/support/netfox_ticks.gd")
 const MATCH_SCENE := preload("res://match/match.tscn")
+## The camera over the shoulder, Sozinho's --camera=shoulder (TASK-12.16; F-222).
+const CAMERA_SHOULDER := "res://data/camera_shoulder.tres"
 
 const HAIR := 1e-4 # m: a tenth of a millimetre, far below the SyncTest's 1 mm (rede.md §4)
 const FORWARD := Vector2(0, 1)
@@ -152,15 +154,34 @@ func test_view_gives_a_replayed_fighter_a_camera_that_only_follows() -> void:
 	assert_int(Input.mouse_mode).is_not_equal(Input.MOUSE_MODE_CAPTURED)
 
 
-# TASK-10.11: the camera of the player, of a replay and of the bot is one rig, over the right
-# shoulder with its two steps of collision, set from the match's camera_v0.tres (movimento.md,
-# "Câmera"; DEC-0045 §1).
-func test_watch_view_and_the_bot_get_the_same_camera_over_the_shoulder(
+# TASK-10.11: the camera of the player, of a replay and of the bot is one rig, with its two steps
+# of collision, set from the match's camera data (movimento.md, "Câmera"; DEC-0045 §1). Since
+# TASK-12.16 the default, camera_v0.tres, is the centered camera, no shoulder and the pivot 2,2 m
+# up (DEC-0059); camera_shoulder.tres, set before the match enters the tree, puts it over the right
+# shoulder, 0,8 m to the side at 1,6 m (F-222).
+func test_watch_view_and_the_bot_get_the_same_camera_centered_or_over_the_shoulder(
 	how: String,
-	_test_parameters := [["watch"], ["view"], ["bot"]],
+	shoulder_m: float,
+	_test_parameters := [
+		["watch", 0.0],
+		["view", 0.0],
+		["bot", 0.0],
+		["watch", 0.8],
+		["view", 0.8],
+		["bot", 0.8],
+	],
 ) -> void:
-	var game_match := await _match_with_fighters(1)
-	var fighter := game_match.fighters[0]
+	var node := MATCH_SCENE.instantiate()
+	assert(node is Match, "match.tscn must have a Match at its root")
+	var game_match: Match = auto_free(node)
+	if shoulder_m != 0.0:
+		var shoulder: Resource = load(CAMERA_SHOULDER)
+		assert(shoulder is CameraData, "%s must load as a CameraData" % CAMERA_SHOULDER)
+		game_match.camera_data = shoulder as CameraData
+	add_child(game_match)
+	var fighter := game_match.spawn_fighter(0, multiplayer.get_unique_id())
+	await get_tree().process_frame
+	await get_tree().physics_frame
 	match how:
 		"watch":
 			game_match.watch(fighter)
@@ -170,18 +191,23 @@ func test_watch_view_and_the_bot_get_the_same_camera_over_the_shoulder(
 			game_match.let_bot_play(fighter)
 	var rig := game_match.camera_rig
 	var data := game_match.camera_data
-	assert_float(data.shoulder_m).is_equal_approx(0.8, HAIR)
+	var expected_path := Match.CAMERA_DATA_PATH if shoulder_m == 0.0 else CAMERA_SHOULDER
+	assert_str(data.resource_path).is_equal(expected_path)
+	assert_float(data.shoulder_m).is_equal_approx(shoulder_m, HAIR)
 	assert_float(rig.arm.spring_length).is_equal_approx(data.distance_m, HAIR)
 	assert_float(rig.shoulder.spring_length).is_equal_approx(data.shoulder_m, HAIR)
 	assert_float(rig.arm.margin).is_equal_approx(data.collision_margin_m, HAIR)
 	assert_float(rig.shoulder.margin).is_equal_approx(data.collision_margin_m, HAIR)
 	assert_float(rig.shoulder.rotation.y).is_equal_approx(PI / 2.0, HAIR)
 	assert_float(rig.camera.rotation.y).is_equal_approx(-PI / 2.0, HAIR)
+	var pivot_m := 2.2 if shoulder_m == 0.0 else 1.6
+	assert_float(rig.global_position.y - fighter.global_position.y).is_equal_approx(pivot_m, HAIR)
 
 
 # TASK-12.15: a camera_data set before the match enters the tree replaces camera_v0.tres, as the
-# movement and the combat do: the rig of watch, view and the bot is set from it, here the pivot
-# 0,6 m higher and no shoulder. Left null, the match loads camera_v0.tres, which the copy never
+# movement and the combat do: the rig of watch, view and the bot is set from it. Since TASK-12.16
+# camera_v0.tres is the centered camera, so the copy here takes the shoulder's numbers, 0,8 m to
+# the side and no rise (F-222). Left null, the match loads camera_v0.tres, which the copy never
 # touches.
 func test_a_camera_data_set_before_the_match_enters_the_tree_replaces_camera_v0(
 	how: String,
@@ -192,8 +218,8 @@ func test_a_camera_data_set_before_the_match_enters_the_tree_replaces_camera_v0(
 	var copy: Resource = default_match.camera_data.duplicate()
 	assert(copy is CameraData, "a duplicate of camera_v0.tres must be a CameraData")
 	var data := copy as CameraData
-	data.shoulder_m = 0.0
-	data.rise_m = 0.6
+	data.shoulder_m = 0.8
+	data.rise_m = 0.0
 	var node := MATCH_SCENE.instantiate()
 	assert(node is Match, "match.tscn must have a Match at its root")
 	var other: Match = auto_free(node)
@@ -209,12 +235,12 @@ func test_a_camera_data_set_before_the_match_enters_the_tree_replaces_camera_v0(
 		_:
 			other.let_bot_play(fighter)
 	var rig := other.camera_rig
-	assert_float(rig.shoulder.spring_length).is_equal(0.0)
-	assert_float(rig.global_position.y - fighter.global_position.y).is_equal_approx(2.2, HAIR)
+	assert_float(rig.shoulder.spring_length).is_equal_approx(0.8, HAIR)
+	assert_float(rig.global_position.y - fighter.global_position.y).is_equal_approx(1.6, HAIR)
 	var v0: Resource = load(Match.CAMERA_DATA_PATH)
 	assert(v0 is CameraData, "camera_v0.tres must load as a CameraData")
-	assert_float((v0 as CameraData).shoulder_m).is_equal_approx(0.8, HAIR)
-	assert_float((v0 as CameraData).rise_m).is_equal(0.0)
+	assert_float((v0 as CameraData).shoulder_m).is_equal(0.0)
+	assert_float((v0 as CameraData).rise_m).is_equal_approx(0.6, HAIR)
 
 
 # The two spawn points: 10 m apart, each looking at the other (TASK-9, "Números v0 do Claude").

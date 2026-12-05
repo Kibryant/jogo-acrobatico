@@ -11,6 +11,7 @@
 extends GdUnitTestSuite
 
 const MOVEMENT_V0 := "res://data/movement_v0.tres"
+const MOVEMENT_SHOULDER := "res://data/movement_shoulder.tres"
 const DATA_DIR := "res://data"
 const HAIR := 1e-9 # floating-point slack, not a design number
 
@@ -126,8 +127,10 @@ func _design_data() -> MovementData:
 	data.grapple_block_pct = 50.0 # "Gancho": "Trava"
 	data.grapple_cooldown_ms = 6000 # "Gancho": "Recarga"
 	data.aim_height_m = 1.6 # "Gancho": "De onde sai a mira"
-	data.aim_side_m = 0.8 # "Gancho": "De onde sai a mira"; "Câmera": "Ombro" (DEC-0045 §2)
-	data.aim_rise_m = 0.0 # "Câmera": "Subida": "0 no padrão" (TASK-12.15)
+	# "Gancho": "De onde sai a mira"; "Câmera": "Ombro" and "Subida": the centered camera, the
+	# default since TASK-12.16, has no side and the rise of 0,6 m (DEC-0059; F-222).
+	data.aim_side_m = 0.0
+	data.aim_rise_m = 0.6
 	data.head_slide_speed_mps = 3.0 # "O corpo": "Escorregar da cabeça" (TASK-10.7)
 	return data
 
@@ -161,8 +164,23 @@ func _tres_files_under(dir_path: String) -> Array[String]:
 
 
 func test_movement_v0_holds_the_numbers_of_movimento_md() -> void:
-	var data := _load_v0()
+	_assert_holds(_load_v0(), _design_data())
+
+
+# TASK-12.16: movement_shoulder.tres, Sozinho's --camera=shoulder, holds every number of the paper
+# with the shoulder's aim, 0,8 m to the right and no rise, the default's until then (F-222;
+# movimento.md, "Câmera": "Ombro"; DEC-0045 §2).
+func test_movement_shoulder_holds_the_numbers_of_movimento_md_with_the_shoulders_aim() -> void:
+	var resource: Resource = load(MOVEMENT_SHOULDER)
+	assert(resource is MovementData, "%s must load as a MovementData" % MOVEMENT_SHOULDER)
 	var design := _design_data()
+	design.aim_side_m = 0.8
+	design.aim_rise_m = 0.0
+	_assert_holds(resource as MovementData, design)
+	assert_array((resource as MovementData).validate()).is_empty()
+
+
+func _assert_holds(data: MovementData, design: MovementData) -> void:
 	assert_float(data.capsule_height_m).is_equal_approx(design.capsule_height_m, HAIR)
 	assert_float(data.capsule_radius_m).is_equal_approx(design.capsule_radius_m, HAIR)
 	assert_float(data.max_slope_deg).is_equal_approx(design.max_slope_deg, HAIR)

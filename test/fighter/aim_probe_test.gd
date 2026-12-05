@@ -37,7 +37,9 @@ extends GdUnitTestSuite
 const NetfoxTicks := preload("res://test/support/netfox_ticks.gd")
 const SyncObserver := preload("res://test/support/sync_observer.gd")
 const FIGHTER_SCENE := preload("res://fighter/fighter.tscn")
-const MOVEMENT_V0 := "res://data/movement_v0.tres"
+## The shoulder's numbers, which the world below is built around: the default until TASK-12.16,
+## Sozinho's --camera=shoulder since (F-222).
+const MOVEMENT_SHOULDER := "res://data/movement_shoulder.tres"
 
 ## Ticks netfox rolls back on every loop: the depth of a 220 ms ping at 60 ticks (rede.md §4).
 const DEPTH := 7
@@ -210,12 +212,13 @@ func _assert_equal_everywhere(reading: Reading) -> void:
 	)
 
 
-# The numbers of a flight: a config of its own, so movement_v0.tres stays untouched. Without
+# The numbers of a flight: a config of its own, so movement_shoulder.tres stays untouched. Without
 # gravity the vertical stays at zero, and no wall run starts, so only the ray is measured. The
-# aim's height, its side and the range are the game's.
+# aim's height, its side and the range are the camera over the shoulder's, every other number
+# movement_v0.tres's (TASK-12.16).
 func _config() -> MovementConfig:
-	var resource: Resource = load(MOVEMENT_V0)
-	assert(resource is MovementData, "%s must load as a MovementData" % MOVEMENT_V0)
+	var resource: Resource = load(MOVEMENT_SHOULDER)
+	assert(resource is MovementData, "%s must load as a MovementData" % MOVEMENT_SHOULDER)
 	var config := MovementConfig.create(resource as MovementData, NetworkTime.tickrate)
 	config.wall_entry_speed = INF
 	config.rise_gravity_per_tick = 0.0

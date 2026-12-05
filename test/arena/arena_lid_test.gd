@@ -345,7 +345,8 @@ func test_the_camera_is_not_pushed_by_the_lid() -> void:
 	var data := _camera_data()
 	var target := Node3D.new()
 	arena.add_child(target)
-	var under := BORDER_TOP - 0.5 - data.pivot_height_m
+	# The pivot rises with the camera's rise, 0,6 m in the centered default (TASK-12.16; DEC-0059).
+	var under := BORDER_TOP - 0.5 - data.pivot_height_m - data.rise_m
 	var rig_node: Node = CAMERA_RIG_SCENE.instantiate()
 	assert(rig_node is CameraRig, "camera_rig.tscn must have a CameraRig at its root")
 	var rig := rig_node as CameraRig

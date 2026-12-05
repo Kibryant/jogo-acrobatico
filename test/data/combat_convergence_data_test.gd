@@ -11,6 +11,8 @@ extends GdUnitTestSuite
 
 const COMBAT_V0 := "res://data/combat_v0.tres"
 const MOVEMENT_V0 := "res://data/movement_v0.tres"
+## The camera over the shoulder's movement numbers, Sozinho's --camera=shoulder (TASK-12.16; F-222).
+const MOVEMENT_SHOULDER := "res://data/movement_shoulder.tres"
 const DATA_FIELD := &"aim_convergence_m"
 const CONFIG_FIELD := &"aim_convergence"
 
@@ -42,9 +44,9 @@ func _v0_copy() -> CombatData:
 	return copy as CombatData
 
 
-func _load_movement_v0() -> MovementData:
-	var resource: Resource = load(MOVEMENT_V0)
-	assert(resource is MovementData, "%s must load as a MovementData" % MOVEMENT_V0)
+func _load_movement(path: String) -> MovementData:
+	var resource: Resource = load(path)
+	assert(resource is MovementData, "%s must load as a MovementData" % path)
 	return resource as MovementData
 
 
@@ -99,12 +101,18 @@ func test_combat_v0_holds_the_convergence_of_each_move_and_passes_the_data_check
 	assert_array(_v0_copy().validate()).is_empty()
 
 
-# Criterion 5: every convergence of the v0 is greater than the shoulder of movement_v0.tres, the
-# two files read side by side, as the shoulder's own equality with the camera's is (DEC-0045 §2;
-# DEC-0057, "Consequências").
-func test_every_convergence_of_the_v0_is_greater_than_the_shoulder_of_movement_v0() -> void:
-	var movement := _load_movement_v0()
-	assert_float(movement.aim_side_m).is_equal_approx(SHOULDER_M, HAIR)
+# Criterion 5: every convergence of the v0 is greater than the shoulder, the two files read side by
+# side, as the shoulder's own equality with the camera's is (DEC-0045 §2; DEC-0057,
+# "Consequências"). Since TASK-12.16 the shoulder of 0,8 m is movement_shoulder.tres's, Sozinho's
+# --camera=shoulder, and movement_v0.tres, the centered camera's, has none (DEC-0059; F-222): every
+# convergence is greater than either.
+func test_every_convergence_of_the_v0_is_greater_than_the_shoulder_of_either_movement_file(
+	path: String,
+	side_m: float,
+	_test_parameters := [[MOVEMENT_SHOULDER, SHOULDER_M], [MOVEMENT_V0, 0.0]],
+) -> void:
+	var movement := _load_movement(path)
+	assert_float(movement.aim_side_m).is_equal_approx(side_m, HAIR)
 	for move: StringName in CONVERGENCE_M:
 		var convergence := _float_of(_load_v0().attack(move), DATA_FIELD)
 		var message := "%s.aim_convergence_m is %s and the shoulder, aim_side_m, is %s" % [

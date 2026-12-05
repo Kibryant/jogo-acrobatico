@@ -107,7 +107,7 @@ func _fighter(
 ) -> ChargedRig:
 	return ChargedRig.new(
 		ATTACKER,
-		movement if movement != null else MovementRig.load_config(tickrate),
+		movement if movement != null else MovementRig.load_shoulder_config(tickrate),
 		combat if combat != null else ChargedRig.load_combat(tickrate),
 		FIRST_TICK,
 	)
@@ -127,10 +127,13 @@ func _combat_with_convergence(convergence_m: float, tickrate: int) -> CombatConf
 	return CombatConfig.create(data, tickrate)
 
 
-# movement_v0.tres with another shoulder, in metres, as the configuration of one tickrate.
+# movement_shoulder.tres with another shoulder, in metres, as the configuration of one tickrate.
 func _movement_with_side(side_m: float, tickrate: int) -> MovementConfig:
-	var resource: Resource = load(MovementRig.MOVEMENT_V0)
-	assert(resource is MovementData, "%s must load as a MovementData" % MovementRig.MOVEMENT_V0)
+	var resource: Resource = load(MovementRig.MOVEMENT_SHOULDER)
+	assert(
+		resource is MovementData,
+		"%s must load as a MovementData" % MovementRig.MOVEMENT_SHOULDER,
+	)
 	var copy: Resource = resource.duplicate()
 	assert(copy is MovementData, "a duplicate must still be a MovementData")
 	var data := copy as MovementData
@@ -192,7 +195,7 @@ func _swing_at(
 	target_feet: Vector3,
 ) -> Duel:
 	var combat := ChargedRig.load_combat(tickrate)
-	var movement := MovementRig.load_config(tickrate)
+	var movement := MovementRig.load_shoulder_config(tickrate)
 	var duel := Duel.new()
 	duel.add(
 		ChargedRig.new(TARGET, movement, combat, FIRST_TICK, target_feet, FACING_BACK),
@@ -278,7 +281,7 @@ func test_the_placement_puts_the_targets_axis_on_the_attackers_aim_line(
 	distance: float,
 	_test_parameters := [[0.0, 1.0], [0.0, 2.3], [1.1, 1.84], [-2.0, 1.5]],
 ) -> void:
-	var config := MovementRig.load_config(60)
+	var config := MovementRig.load_shoulder_config(60)
 	assert_float(config.aim_side).is_equal_approx(SHOULDER_M, HAIR)
 	var target := _on_the_aim_line(ELSEWHERE, yaw, distance)
 	var origin := Aim.origin(ELSEWHERE, yaw, config.aim_height, config.aim_side)
@@ -530,7 +533,7 @@ func test_the_swing_lands_where_the_crosshair_was_on_the_last_windup_tick(
 	var final_yaw := -0.9
 	var target := _on_the_aim_line(ELSEWHERE, final_yaw, MEDIAN_M)
 	var combat := ChargedRig.load_combat(tickrate)
-	var movement := MovementRig.load_config(tickrate)
+	var movement := MovementRig.load_shoulder_config(tickrate)
 	var duel := Duel.new()
 	duel.add(
 		ChargedRig.new(TARGET, movement, combat, FIRST_TICK, target, FACING_BACK),
@@ -596,7 +599,7 @@ func test_another_convergence_in_the_data_changes_the_swings_direction(
 func test_with_another_convergence_the_charged_touches_the_crosshair_at_that_distance() -> void:
 	var tickrate := 60
 	var combat := _combat_with_convergence(1.6, tickrate)
-	var movement := MovementRig.load_config(tickrate)
+	var movement := MovementRig.load_shoulder_config(tickrate)
 	var target := _on_the_aim_line(ELSEWHERE, FIRST_YAW, 1.6)
 	var duel := Duel.new()
 	duel.add(

@@ -9,13 +9,17 @@
 # arena never changes what this proves. TASK-12.15 adds the centered camera's numbers,
 # movement_center.tres: the first ray leaves O on the body's axis, 2,2 m above the feet, and the
 # second still leaves the body's shoulder, 1,6 m up, without the camera's rise (movimento.md,
-# "Gancho": "De onde sai a mira", "A quina"; criterion 2 of TASK-12.15).
+# "Gancho": "De onde sai a mira", "A quina"; criterion 2 of TASK-12.15). TASK-12.16 makes the
+# centered camera the default (DEC-0059; F-222): its numbers are movement_v0.tres, and the
+# shoulder's, which the cases from O 0,8 m to the right read, movement_shoulder.tres.
 extends GdUnitTestSuite
 
 const NetfoxTicks := preload("res://test/support/netfox_ticks.gd")
 const FIGHTER_SCENE := preload("res://fighter/fighter.tscn")
-const MOVEMENT_V0 := "res://data/movement_v0.tres"
-const MOVEMENT_CENTER := "res://data/movement_center.tres"
+## The shoulder's numbers, the default until TASK-12.16 and Sozinho's --camera=shoulder since
+## (F-222): the cases over the shoulder read them.
+const MOVEMENT_SHOULDER := "res://data/movement_shoulder.tres"
+const MOVEMENT_CENTER := "res://data/movement_v0.tres" # centered, the default since TASK-12.16
 
 # movimento.md, "Gancho": "De onde sai a mira": O is 1,6 m above the feet and 0,8 m to the right
 # of the yaw ("Câmera": "Altura do pivô", "Ombro").
@@ -51,7 +55,7 @@ func after_test() -> void:
 	NetfoxTicks.reset()
 
 
-func _config(path := MOVEMENT_V0) -> MovementConfig:
+func _config(path := MOVEMENT_SHOULDER) -> MovementConfig:
 	var resource: Resource = load(path)
 	assert(resource is MovementData, "%s must load as a MovementData" % path)
 	return MovementConfig.create(resource as MovementData, NetworkTime.tickrate)
@@ -72,7 +76,7 @@ func _box(parent: Node3D, layer: int, centre: Vector3, size: Vector3, box_name: 
 
 # The room with a fighter at FEET, with the numbers of path, once the bodies joined the physics
 # space.
-func _room(path := MOVEMENT_V0) -> Fighter:
+func _room(path := MOVEMENT_SHOULDER) -> Fighter:
 	var world: Node3D = auto_free(Node3D.new())
 	add_child(world)
 	var away := ROOM_HALF + WALL_SIZE.z / 2.0

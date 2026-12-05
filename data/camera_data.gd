@@ -1,9 +1,10 @@
 # The camera numbers of docs/design/movimento.md, "Câmera", in the units of the paper: metres,
 # degrees and degrees per mouse pixel. A .tres of this class is design data, immutable at runtime;
-# the CameraRig reads it once, at setup. The camera sits over the right shoulder and collides with
-# the world in two steps, back and then sideways (DEC-0045 §1); that it collides is not a number,
-# so it lives in the CameraRig. The defaults are zero on purpose: the numbers live in the .tres
-# (camera_v0.tres), never here.
+# the CameraRig reads it once, at setup. The default camera, camera_v0.tres, is centered and 0,6 m
+# higher (DEC-0059); camera_shoulder.tres sits over the right shoulder, Sozinho's
+# --camera=shoulder (TASK-12.16; F-222). Either collides with the world in two steps, back and then
+# sideways (DEC-0059 §6); that it collides is not a number, so it lives in the CameraRig. The
+# defaults are zero on purpose: the numbers live in the .tres, never here.
 class_name CameraData
 extends Resource
 
@@ -15,8 +16,9 @@ extends Resource
 ## the left, 0 centred (movimento.md, "Câmera": "Ombro"; DEC-0045 §1). The aim's point O sits on
 ## the same line, so MovementData.aim_side_m copies it, and a data test keeps the two equal.
 @export var shoulder_m: float
-## The camera, and the aim's point O with it, this far above the pivot: 0 in the default camera,
-## 0,6 m in the centered one, camera_center.tres (movimento.md, "Câmera": "Subida"; TASK-12.15).
+## The camera, and the aim's point O with it, this far above the pivot: 0,6 m in the default, the
+## centered camera, camera_v0.tres (DEC-0059), and 0 over the shoulder, camera_shoulder.tres
+## (movimento.md, "Câmera": "Subida"; TASK-12.15; TASK-12.16).
 ## The rig raises its whole pivot by it, so the pitch still turns about the line of O.
 ## MovementData.aim_rise_m copies it, as aim_side_m copies the shoulder, and a data test keeps the
 ## two equal. No value of it is impossible, like the shoulder's: Claude's v0 reading (DEC-0017).

@@ -4,17 +4,21 @@
 # res://data/, so a bad file committed later fails here. TASK-10.11 adds the shoulder, signed
 # (positive is the right, negative the left, no value impossible), and the collision margin,
 # which is not negative and stays below the distance (movimento.md, "Câmera": "Ombro", "Margem
-# da colisão"; DEC-0045 §1).
+# da colisão"; DEC-0045 §1). TASK-12.16 makes the centered camera the default (DEC-0059; F-222):
+# camera_v0.tres has no shoulder and a rise of 0,6 m, and the shoulder's numbers move to
+# camera_shoulder.tres, Sozinho's --camera=shoulder; each number stays asserted, in its new file.
 extends GdUnitTestSuite
 
 const CAMERA_V0 := "res://data/camera_v0.tres"
+const CAMERA_SHOULDER := "res://data/camera_shoulder.tres"
 const DATA_DIR := "res://data"
 const HAIR := 1e-9 # floating-point slack, not a design number
 
 # movimento.md, "Câmera".
 const DISTANCE_M := 3.5 # "Distância"
-const SHOULDER_M := 0.8 # "Ombro": 0,8 m to the right, signed
+const SHOULDER_M := 0.8 # "Ombro": 0,8 m to the right, signed, in the camera over the shoulder
 const COLLISION_MARGIN_M := 0.3 # "Margem da colisão"
+const CENTER_RISE_M := 0.6 # "Subida": 0,6 m in the centered camera, the default (DEC-0059)
 
 
 # The numbers of movimento.md, "Câmera", as a CameraData built in code: the baseline each
@@ -32,10 +36,34 @@ func _design_data() -> CameraData:
 	return data
 
 
+# The default camera's numbers, centered (movimento.md, "Câmera"; DEC-0059): the design numbers
+# with no shoulder and the rise of 0,6 m.
+func _centered_design_data() -> CameraData:
+	var data := _design_data()
+	data.shoulder_m = 0.0 # "Ombro": 0 in the default
+	data.rise_m = CENTER_RISE_M # "Subida": 0,6 in the default
+	return data
+
+
 func _load_v0() -> CameraData:
-	var resource: Resource = load(CAMERA_V0)
-	assert(resource is CameraData, "%s must load as a CameraData (TASK-9, part 1)" % CAMERA_V0)
+	return _load(CAMERA_V0)
+
+
+func _load(path: String) -> CameraData:
+	var resource: Resource = load(path)
+	assert(resource is CameraData, "%s must load as a CameraData (TASK-9, part 1)" % path)
 	return resource as CameraData
+
+
+func _assert_holds(data: CameraData, design: CameraData) -> void:
+	assert_float(data.distance_m).is_equal_approx(design.distance_m, HAIR)
+	assert_float(data.pivot_height_m).is_equal_approx(design.pivot_height_m, HAIR)
+	assert_float(data.shoulder_m).is_equal_approx(design.shoulder_m, HAIR)
+	assert_float(data.collision_margin_m).is_equal_approx(design.collision_margin_m, HAIR)
+	assert_float(data.vertical_fov_deg).is_equal_approx(design.vertical_fov_deg, HAIR)
+	assert_float(data.sensitivity_deg_per_px).is_equal_approx(design.sensitivity_deg_per_px, HAIR)
+	assert_float(data.max_pitch_deg).is_equal_approx(design.max_pitch_deg, HAIR)
+	assert_float(data.rise_m).is_equal(design.rise_m)
 
 
 # Every .tres under a folder, recursively.
@@ -57,34 +85,40 @@ func _tres_files_under(dir_path: String) -> Array[String]:
 	return found
 
 
+# TASK-12.16: the default camera is the centered one, no shoulder and 0,6 m higher, every other
+# number the paper's (DEC-0059; F-222).
 func test_camera_v0_holds_the_numbers_of_movimento_md() -> void:
-	var data := _load_v0()
-	var design := _design_data()
-	assert_float(data.distance_m).is_equal_approx(design.distance_m, HAIR)
-	assert_float(data.pivot_height_m).is_equal_approx(design.pivot_height_m, HAIR)
-	assert_float(data.shoulder_m).is_equal_approx(design.shoulder_m, HAIR)
-	assert_float(data.collision_margin_m).is_equal_approx(design.collision_margin_m, HAIR)
-	assert_float(data.vertical_fov_deg).is_equal_approx(design.vertical_fov_deg, HAIR)
-	assert_float(data.sensitivity_deg_per_px).is_equal_approx(design.sensitivity_deg_per_px, HAIR)
-	assert_float(data.max_pitch_deg).is_equal_approx(design.max_pitch_deg, HAIR)
-	assert_float(data.rise_m).is_equal(design.rise_m)
+	_assert_holds(_load_v0(), _centered_design_data())
+	assert_float(_load_v0().pivot_height_m + _load_v0().rise_m).is_equal_approx(2.2, HAIR)
+
+
+# TASK-12.16: the camera over the shoulder keeps every number the default had before it, the
+# shoulder of 0,8 m and no rise (F-222).
+func test_camera_shoulder_holds_the_numbers_of_movimento_md() -> void:
+	_assert_holds(_load(CAMERA_SHOULDER), _design_data())
 
 
 # TASK-10.11: the shoulder is 0,8 m to the right and the margin 0,3 m, in the .tres and on the
 # paper, and the margin leaves room: below the 3,5 m of the distance (movimento.md, "Câmera":
-# "Ombro", "Margem da colisão", "Distância"; DEC-0045 §1).
-func test_camera_v0_holds_the_shoulder_and_the_collision_margin_of_movimento_md() -> void:
-	var data := _load_v0()
+# "Ombro", "Margem da colisão", "Distância"; DEC-0045 §1). Since TASK-12.16 the shoulder lives in
+# camera_shoulder.tres, and the default keeps the same margin and distance.
+func test_camera_shoulder_holds_the_shoulder_and_the_collision_margin_of_movimento_md() -> void:
+	var data := _load(CAMERA_SHOULDER)
 	assert_float(data.shoulder_m).is_equal_approx(SHOULDER_M, HAIR)
 	assert_float(data.shoulder_m).override_failure_message("the shoulder is not the right one") \
 			.is_greater(0.0)
 	assert_float(data.collision_margin_m).is_equal_approx(COLLISION_MARGIN_M, HAIR)
 	assert_float(data.collision_margin_m).is_less(data.distance_m)
 	assert_float(data.distance_m).is_equal_approx(DISTANCE_M, HAIR)
+	var v0 := _load_v0()
+	assert_float(v0.shoulder_m).is_equal(0.0)
+	assert_float(v0.collision_margin_m).is_equal_approx(COLLISION_MARGIN_M, HAIR)
+	assert_float(v0.distance_m).is_equal_approx(DISTANCE_M, HAIR)
 
 
 func test_camera_v0_passes_the_data_check() -> void:
 	assert_array(_load_v0().validate()).is_empty()
+	assert_array(_load(CAMERA_SHOULDER).validate()).is_empty()
 
 
 func test_the_design_numbers_pass_the_data_check() -> void:

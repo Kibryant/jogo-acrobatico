@@ -11,6 +11,7 @@ extends GdUnitTestSuite
 const NetfoxTicks := preload("res://test/support/netfox_ticks.gd")
 const GrabRig := preload("res://test/core/fighter/grab_rig.gd")
 const MATCH_SCENE := preload("res://match/match.tscn")
+const ShoulderNumbers := preload("res://test/support/shoulder_numbers.gd")
 
 ## partida.md, "O boneco que ataca": "um golpe a cada 3 s, 180 ticks".
 const PERIOD_TICKS := 180
@@ -54,6 +55,9 @@ func _match() -> Match:
 	var node := MATCH_SCENE.instantiate()
 	assert(node is Match, "match.tscn must have a Match at its root")
 	var game_match: Match = auto_free(node)
+	# The shoulder's numbers, which these cases are built on: the default until TASK-12.16
+	# (F-222).
+	ShoulderNumbers.give(game_match)
 	add_child(game_match)
 	var me := multiplayer.get_unique_id()
 	var player := game_match.spawn_fighter(Match.PLAYER_SLOT, me)
@@ -230,6 +234,9 @@ func _match_close(only_guard_breaks := false, holds_guard := false) -> Match:
 	var node := MATCH_SCENE.instantiate()
 	assert(node is Match, "match.tscn must have a Match at its root")
 	var game_match: Match = auto_free(node)
+	# The shoulder's numbers, which these cases are built on: the default until TASK-12.16
+	# (F-222).
+	ShoulderNumbers.give(game_match)
 	add_child(game_match)
 	var me := multiplayer.get_unique_id()
 	var player := game_match.spawn_fighter(Match.PLAYER_SLOT, me)

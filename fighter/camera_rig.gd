@@ -1,6 +1,8 @@
 # The third-person camera of whoever plays on this PC (DEC-0013; movimento.md, "Câmera"), only
 # for their own fighter: a pivot on the fighter's interpolated position, an arm behind it, a
-# shoulder from the arm's end to the right, and the camera at the shoulder's end, over the right
+# shoulder from the arm's end to the side, and the camera at the shoulder's end. The default
+# camera, camera_v0.tres, has no shoulder and rises 0,6 m, the body under the crosshair as in GunZ
+# (DEC-0059); camera_shoulder.tres, Sozinho's --camera=shoulder (TASK-12.16), sits over the right
 # shoulder, the body in the bottom-left corner and the screen's centre free (DEC-0045 §1). The
 # mouse turns the yaw and the pitch; the yaw is what FighterInput samples, so the body looks where
 # the camera looks (movimento.md, "Princípios").
@@ -16,12 +18,12 @@
 # distance_m behind it, looking along the view, so its optical axis passes through the aim's
 # point O, Movement.aim_origin of the same feet and yaw (DEC-0045 §2).
 # The camera's rise (movimento.md, "Câmera": "Subida"; TASK-12.15) raises the whole pivot, so the
-# pitch still turns about the line of O, which rises with it: the centered camera, with no
-# shoulder and a rise of 0,6 m, turns about a pivot 2,2 m above the feet, on the body's axis. With
-# no shoulder the second arm has no length and nothing to slide, so it collides with no layer, and
-# its end stays at the first arm's. A probe on this build found a zero-length arm with the world's
-# mask adding no offset either; the empty mask states the intent and keeps a zero-length cast from
-# ever reaching the engine.
+# pitch still turns about the line of O, which rises with it: the centered camera, the default,
+# with no shoulder and a rise of 0,6 m, turns about a pivot 2,2 m above the feet, on the body's
+# axis. With no shoulder the second arm has no length and nothing to slide, so it collides with no
+# layer, and its end stays at the first arm's. A probe on this build found a zero-length arm with
+# the world's mask adding no offset either; the empty mask states the intent and keeps a
+# zero-length cast from ever reaching the engine.
 # The impact's shake (TASK-12.2; combate.md, "O hitstop e o tremor") tilts the view a fraction of a
 # degree on top of the yaw and the pitch, for the screen only: the yaw and the pitch the fighter's
 # input samples never move with it, so the aim and the body stay where the mouse put them.

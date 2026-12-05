@@ -112,7 +112,7 @@ class Scene:
 func _rig(name: StringName, feet: Vector3, yaw: float) -> GrabRig:
 	return GrabRig.new(
 		name,
-		MovementRig.load_config(60),
+		MovementRig.load_shoulder_config(60),
 		GrabRig.load_combat(60),
 		FIRST_TICK,
 		feet,
@@ -253,7 +253,7 @@ func test_the_invulnerability_in_ms_is_the_ticks_3_to_10_of_the_12() -> void:
 	assert_int(Ticks.from_ms(DASH_MS, 60)).is_equal(DASH_TICKS)
 	assert_int(Ticks.from_ms(INVULNERABLE_FROM_MS, 60)).is_equal(FIRST_INVULNERABLE_TICK)
 	assert_int(Ticks.from_ms(INVULNERABLE_TO_MS, 60)).is_equal(LAST_INVULNERABLE_TICK)
-	assert_int(MovementRig.load_config(60).dash_ticks).is_equal(DASH_TICKS)
+	assert_int(MovementRig.load_shoulder_config(60).dash_ticks).is_equal(DASH_TICKS)
 
 
 # Criterion 5: a light that first touches the dasher on the 1st, 2nd, 11th or 12th tick of its dash

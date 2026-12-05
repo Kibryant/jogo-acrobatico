@@ -120,7 +120,7 @@ func _fighter(
 ) -> GrabRig:
 	return GrabRig.new(
 		name,
-		MovementRig.load_config(tickrate),
+		MovementRig.load_shoulder_config(tickrate),
 		GrabRig.load_combat(tickrate),
 		FIRST_TICK,
 		feet,

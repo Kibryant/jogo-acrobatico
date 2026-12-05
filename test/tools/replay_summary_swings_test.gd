@@ -56,14 +56,14 @@ var aim: float
 
 
 func before_test() -> void:
-	played = PlayedMatch.new(Tape.movement_v0(), Tape.combat_v0())
+	played = PlayedMatch.new(Tape.movement_shoulder(), Tape.combat_v0())
 	var convergence := played.tape.combat.attacks[FighterCommand.LIGHT_ATTACK].aim_convergence
 	aim = asin(played.tape.movement.aim_side / convergence)
 
 
 # A fresh match with the attacker, fighter 0, at the origin, its swing going down -Z.
 func _with_attacker() -> int:
-	played = PlayedMatch.new(Tape.movement_v0(), Tape.combat_v0())
+	played = PlayedMatch.new(Tape.movement_shoulder(), Tape.combat_v0())
 	return played.add_fighter(Vector3.ZERO, aim)
 
 
@@ -116,7 +116,7 @@ func _assert_speeds(actual: PackedFloat64Array, expected: PackedFloat64Array) ->
 
 
 func test_the_design_numbers_of_the_aim_and_the_reach_are_the_configs() -> void:
-	var movement := Tape.movement_v0()
+	var movement := Tape.movement_shoulder()
 	var combat := Tape.combat_v0()
 	assert_float(movement.aim_side).is_equal_approx(AIM_SIDE_M, 1e-6)
 	for move: StringName in [FighterCommand.LIGHT_ATTACK, FighterCommand.CHARGED_ATTACK]:
@@ -497,7 +497,7 @@ func test_a_miss_behind_the_attacker_is_within_reach_with_its_three_numbers() ->
 
 
 func test_the_crosshair_follows_the_camera_of_the_last_windup_tick() -> void:
-	played = PlayedMatch.new(Tape.movement_v0(), Tape.combat_v0())
+	played = PlayedMatch.new(Tape.movement_shoulder(), Tape.combat_v0())
 	# The camera starts a quarter turn to the left, and comes to yaw 0 inside the windup; on the
 	# first active tick it has already turned away again, and the swing no longer follows it.
 	played.add_fighter(Vector3.ZERO, PI / 2.0)

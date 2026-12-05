@@ -14,6 +14,7 @@ const CombatRig := preload("res://test/core/fighter/combat_rig.gd")
 const GrabRig := preload("res://test/core/fighter/grab_rig.gd")
 const NetfoxTicks := preload("res://test/support/netfox_ticks.gd")
 const MATCH_SCENE := preload("res://match/match.tscn")
+const ShoulderNumbers := preload("res://test/support/shoulder_numbers.gd")
 const TOKENS_V0 := "res://data/tokens_v0.tres"
 
 const GUARD_BREAK := &"guard_break"
@@ -467,6 +468,9 @@ func _match(close := false) -> Match:
 	var node := MATCH_SCENE.instantiate()
 	assert(node is Match, "match.tscn must have a Match at its root")
 	var game_match: Match = auto_free(node)
+	# The shoulder's numbers, which these cases are built on: the default until TASK-12.16
+	# (F-222).
+	ShoulderNumbers.give(game_match)
 	add_child(game_match)
 	var me := multiplayer.get_unique_id()
 	var player := game_match.spawn_fighter(Match.PLAYER_SLOT, me)

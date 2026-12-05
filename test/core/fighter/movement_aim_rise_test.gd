@@ -23,8 +23,9 @@ const RISE_CONFIG_FIELD := &"aim_rise"
 const GRAPPLE_RANGE_M := 25.0 # "Alcance": 25 m, measured from the point O
 const GRAPPLE_MIN_RANGE_M := 3.0 # "Alcance mínimo": 3 m, measured from the point O
 const AIM_HEIGHT_M := 1.6 # "De onde sai a mira": 1,6 m up; "Câmera": "Altura do pivô"
-const AIM_SIDE_M := 0.8 # "Câmera": "Ombro", 0,8 m to the right, the default camera
-# movimento.md, "Câmera": "Subida": "0 no padrão; 0,6 na câmera centrada".
+const AIM_SIDE_M := 0.8 # "Câmera": "Ombro", 0,8 m to the right, the camera over the shoulder
+# movimento.md, "Câmera": "Subida": 0,6 in the centered camera, the default since TASK-12.16, 0
+# over the shoulder.
 const CENTER_RISE_M := 0.6
 const DEFAULT_RISE_M := 0.0
 # "De onde sai a mira": "na câmera centrada, 2,2 m e 0": O's height and side.
@@ -120,16 +121,25 @@ func test_the_config_copies_the_rise_and_keeps_the_aim_height_at_1_6_m(
 	assert_float(config.aim_side).is_equal_approx(CENTER_SIDE_M, HAIR)
 
 
-# The default: movement_v0.tres has no rise, in the data and in the config ("Subida": "0 no
-# padrão"), and its O is where it was, 1,6 m up and 0,8 m to the right.
-func test_movement_v0_has_no_rise(tickrate: int, _test_parameters := [[30], [60]]) -> void:
-	var resource: Resource = load(MovementRig.MOVEMENT_V0)
+# The camera over the shoulder, the default until TASK-12.16 and movement_shoulder.tres since
+# (F-222), has no rise, in the data and in the config, and its O is where it was, 1,6 m up and
+# 0,8 m to the right. The default, movement_v0.tres, is the centered camera's: side 0 and the rise
+# of 0,6 m (DEC-0059).
+func test_movement_shoulder_has_no_rise_and_movement_v0_rises_0_6_m(
+	tickrate: int,
+	_test_parameters := [[30], [60]],
+) -> void:
+	var resource: Resource = load(MovementRig.MOVEMENT_SHOULDER)
 	assert_bool(resource is MovementData).is_true()
 	assert_float(_float_of(resource, RISE_DATA_FIELD)).is_equal_approx(DEFAULT_RISE_M, HAIR)
-	var config := MovementRig.load_config(tickrate)
+	var config := MovementRig.load_shoulder_config(tickrate)
 	assert_float(_float_of(config, RISE_CONFIG_FIELD)).is_equal_approx(DEFAULT_RISE_M, HAIR)
 	assert_float(config.aim_height).is_equal_approx(AIM_HEIGHT_M, HAIR)
 	assert_float(config.aim_side).is_equal_approx(AIM_SIDE_M, HAIR)
+	var v0 := MovementRig.load_config(tickrate)
+	assert_float(_float_of(v0, RISE_CONFIG_FIELD)).is_equal_approx(CENTER_RISE_M, HAIR)
+	assert_float(v0.aim_height).is_equal_approx(AIM_HEIGHT_M, HAIR)
+	assert_float(v0.aim_side).is_equal_approx(CENTER_SIDE_M, HAIR)
 
 
 # The centered O is on the body's axis, 2,2 m above the feet, whatever the yaw: 1,6 + 0,6, with
@@ -249,9 +259,10 @@ func test_without_a_rise_the_reach_is_measured_from_1_6_m_as_before(
 		)
 
 
-# The default camera is untouched: with movement_v0.tres the limits sit 3 and 25 m straight ahead
-# of O 1,6 m up and 0,8 m to the right of the yaw, as before the rise existed.
-func test_the_default_reach_is_still_measured_from_o_at_1_6_m_and_0_8_m_to_the_right(
+# The camera over the shoulder is untouched: with movement_shoulder.tres, the default until
+# TASK-12.16 (F-222), the limits sit 3 and 25 m straight ahead of O 1,6 m up and 0,8 m to the right
+# of the yaw, as before the rise existed.
+func test_the_shoulder_reach_is_still_measured_from_o_at_1_6_m_and_0_8_m_to_the_right(
 	distance: float,
 	expected: bool,
 	_test_parameters := [
@@ -266,9 +277,9 @@ func test_the_default_reach_is_still_measured_from_o_at_1_6_m_and_0_8_m_to_the_r
 		_assert_reach(
 			point,
 			0.0,
-			MovementRig.load_config(tickrate),
+			MovementRig.load_shoulder_config(tickrate),
 			expected,
-			"%.3f m ahead of the default O" % distance,
+			"%.3f m ahead of the shoulder's O" % distance,
 		)
 
 

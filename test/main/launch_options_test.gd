@@ -461,11 +461,28 @@ func test_dummy_values_that_do_not_fit_are_one_error_each() -> void:
 	assert_bool(watched.dummy_only_guard_breaks).is_false()
 
 
-# Criterion 1 of TASK-12.15 (F-219 §1): --camera=center gives Sozinho's own play the centered
-# camera, with a screen or without, with or without a replay and with any dummy; no --camera, or
-# --camera=shoulder, keeps the camera over the right shoulder.
-func test_camera_center_gives_sozinho_the_centered_camera() -> void:
+# Criterion 1 of TASK-12.16 (F-222; DEC-0059): --camera=shoulder gives Sozinho's own play the
+# camera over the right shoulder, with a screen or without, with or without a replay and with any
+# dummy; no --camera, or --camera=center, the experiment's option of TASK-12.15, gives the centered
+# camera, the default, and so do the server and the clients.
+func test_camera_shoulder_gives_sozinho_the_camera_over_the_shoulder() -> void:
+	var shoulder: Array[Array] = [
+		[["--camera=shoulder"], WITH_SCREEN],
+		[["--camera=shoulder", "--no-replay"], HEADLESS],
+		[["--replay-dir=replays", "--camera=shoulder", "--dummy=block"], WITH_SCREEN],
+		[["--camera=shoulder", "--dummy=off", "--measure-fps=fps.json"], WITH_SCREEN],
+	]
+	for form: Array in shoulder:
+		var arguments: Array = form[0]
+		var screen: bool = form[1]
+		var parsed := _parse(arguments, EDITOR_BUILD, screen)
+		var message := "%s: %s" % [arguments, parsed.errors]
+		assert_array(parsed.errors).override_failure_message(message).is_empty()
+		assert_int(parsed.mode).is_equal(LaunchOptions.Mode.SOLO)
+		assert_bool(parsed.camera_on_shoulder).override_failure_message(message).is_true()
 	var centered: Array[Array] = [
+		[[], WITH_SCREEN],
+		[["--no-replay"], HEADLESS],
 		[["--camera=center"], WITH_SCREEN],
 		[["--camera=center", "--no-replay"], HEADLESS],
 		[["--replay-dir=replays", "--camera=center", "--dummy=block"], WITH_SCREEN],
@@ -478,21 +495,17 @@ func test_camera_center_gives_sozinho_the_centered_camera() -> void:
 		var message := "%s: %s" % [arguments, parsed.errors]
 		assert_array(parsed.errors).override_failure_message(message).is_empty()
 		assert_int(parsed.mode).is_equal(LaunchOptions.Mode.SOLO)
-		assert_bool(parsed.camera_centered).override_failure_message(message).is_true()
-	var shoulder: Array[Array] = [[], ["--camera=shoulder"], ["--camera=shoulder", "--dummy=off"]]
-	for arguments: Array in shoulder:
-		var parsed := _parse(arguments, EDITOR_BUILD, WITH_SCREEN)
-		var message := "%s: %s" % [arguments, parsed.errors]
-		assert_array(parsed.errors).override_failure_message(message).is_empty()
-		assert_bool(parsed.camera_centered).override_failure_message(message).is_false()
-	assert_bool(_parse(["--server"]).camera_centered).is_false()
-	assert_bool(_parse(["--connect=127.0.0.1"]).camera_centered).is_false()
+		assert_bool(parsed.camera_on_shoulder).override_failure_message(message).is_false()
+	assert_bool(_parse(["--server"]).camera_on_shoulder).is_false()
+	assert_bool(_parse(["--connect=127.0.0.1"]).camera_on_shoulder).is_false()
+	var bot := _parse(["--connect=127.0.0.1", "--bot"], EDITOR_BUILD, HEADLESS)
+	assert_bool(bot.camera_on_shoulder).is_false()
 
 
 # Criterion 4 of TASK-12.15: --camera with --server, --connect or --watch is one error each, of any
-# value, that says why: the server and the clients need the same aim, and --watch plays its file's;
-# the camera is then the one over the shoulder. A value that is neither, or --camera given twice
-# or without a value, is one error too.
+# value, that says why: the server and the clients need the same aim, and --watch plays its file's.
+# Since TASK-12.16 the camera is then the centered one, the default (criterion 1; F-222). A value
+# that is neither, or --camera given twice or without a value, is one error too.
 func test_camera_goes_only_with_sozinhos_own_play_and_says_why() -> void:
 	var elsewhere: Array[Array] = [
 		[["--server", "--camera=center"], HEADLESS],
@@ -501,6 +514,7 @@ func test_camera_goes_only_with_sozinhos_own_play_and_says_why() -> void:
 		[["--connect=127.0.0.1:7777", "--bot", "--camera=center"], HEADLESS],
 		[["--watch=x.replay", "--camera=center"], WITH_SCREEN],
 		[["--watch=x.replay", "--force", "--camera=shoulder"], WITH_SCREEN],
+		[["--connect=127.0.0.1", "--camera=shoulder"], WITH_SCREEN],
 	]
 	for form: Array in elsewhere:
 		var arguments: Array = form[0]
@@ -508,7 +522,7 @@ func test_camera_goes_only_with_sozinhos_own_play_and_says_why() -> void:
 		var parsed := _parse(arguments, EDITOR_BUILD, screen)
 		var message := "%s must be refused with one message: %s" % [arguments, parsed.errors]
 		assert_int(parsed.errors.size()).override_failure_message(message).is_equal(1)
-		assert_bool(parsed.camera_centered).override_failure_message(message).is_false()
+		assert_bool(parsed.camera_on_shoulder).override_failure_message(message).is_false()
 		if parsed.errors.size() == 1:
 			var said := parsed.errors[0]
 			assert_str(said).contains("--camera")
@@ -517,6 +531,9 @@ func test_camera_goes_only_with_sozinhos_own_play_and_says_why() -> void:
 	var dedicated := _parse(["--camera=center"], DEDICATED_BUILD)
 	assert_int(dedicated.errors.size()).is_equal(1)
 	assert_str(dedicated.errors[0]).contains("the server and the clients need the same aim")
+	var dedicated_shoulder := _parse(["--camera=shoulder"], DEDICATED_BUILD)
+	assert_int(dedicated_shoulder.errors.size()).is_equal(1)
+	assert_bool(dedicated_shoulder.camera_on_shoulder).is_false()
 	var wrong: Array[Array] = [
 		["--camera"],
 		["--camera="],

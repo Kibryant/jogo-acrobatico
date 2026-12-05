@@ -25,6 +25,11 @@
 extends RefCounted
 
 const MOVEMENT_V0 := "res://data/movement_v0.tres"
+## The movement numbers of the camera over the shoulder, the default until TASK-12.16 and Sozinho's
+## --camera=shoulder since (F-222): the suites written for the shoulder of 0,8 m and its turn of
+## the swing (combate.md, "A espada na mira") read them, as movement_v0.tres is now the centered
+## camera's (DEC-0059). A data test keeps every other number equal to movement_v0.tres's.
+const MOVEMENT_SHOULDER := "res://data/movement_shoulder.tres"
 
 # How far from the other's axis the dome still counts as floor: two capsule radii of 0,35 m
 # times sin 45°, the slope limit, 0,495 m (movimento.md, "O corpo": "Raio da cápsula", "Rampa
@@ -162,6 +167,14 @@ static func load_config(tickrate: int) -> MovementConfig:
 		resource is MovementData,
 		"%s must load as a MovementData (TASK-9, part 1)" % MOVEMENT_V0,
 	)
+	return MovementConfig.create(resource as MovementData, tickrate)
+
+
+# The numbers of movement_shoulder.tres as the configuration of one tickrate: the aim 0,8 m to the
+# right of the yaw and no rise, every other number movement_v0.tres's (TASK-12.16; F-222).
+static func load_shoulder_config(tickrate: int) -> MovementConfig:
+	var resource: Resource = load(MOVEMENT_SHOULDER)
+	assert(resource is MovementData, "%s must load as a MovementData" % MOVEMENT_SHOULDER)
 	return MovementConfig.create(resource as MovementData, tickrate)
 
 

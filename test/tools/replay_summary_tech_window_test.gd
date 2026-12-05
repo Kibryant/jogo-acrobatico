@@ -70,7 +70,7 @@ func _contact() -> int:
 
 # A fresh match: the grabber, fighter 0, breaks the guard of fighter 1 on F.
 func _grab() -> void:
-	played = GrabMatch.new(Tape.movement_v0(), Tape.combat_v0())
+	played = GrabMatch.new(Tape.movement_shoulder(), Tape.combat_v0())
 	var hand := GrabRig.camera_for(0.0, SHOULDER_M, HAND_CONVERGENCE_M)
 	played.add_fighter(Vector3.ZERO, hand)
 	played.add_fighter(IN_FRONT, BACK_AT_THE_GRABBER)

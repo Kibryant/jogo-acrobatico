@@ -112,7 +112,7 @@ class GrappleRecord:
 
 
 func _rig(tickrate: int) -> MovementRig:
-	var rig := MovementRig.new(MovementRig.load_config(tickrate), FIRST_TICK)
+	var rig := MovementRig.new(MovementRig.load_shoulder_config(tickrate), FIRST_TICK)
 	rig.aim_hit = false
 	rig.aim_point = Vector3.ZERO
 	return rig
@@ -146,11 +146,14 @@ func _point_ahead(rig: MovementRig, distance_from_origin: float) -> Vector3:
 	return _origin_of(rig.position) + Vector3.FORWARD * distance_from_origin
 
 
-# A copy of movement_v0.tres with another aim side, as a config: the shoulder (0) or the left
+# A copy of movement_shoulder.tres with another aim side, as a config: the shoulder (0) or the left
 # one (negative), to prove the rule reads the number instead of knowing it.
 func _config_with_aim_side(side_m: float, tickrate: int) -> MovementConfig:
-	var resource: Resource = load(MovementRig.MOVEMENT_V0)
-	assert(resource is MovementData, "%s must load as a MovementData" % MovementRig.MOVEMENT_V0)
+	var resource: Resource = load(MovementRig.MOVEMENT_SHOULDER)
+	assert(
+		resource is MovementData,
+		"%s must load as a MovementData" % MovementRig.MOVEMENT_SHOULDER,
+	)
 	var copy: Resource = (resource as MovementData).duplicate()
 	assert(copy is MovementData, "a duplicate must still be a MovementData")
 	var data := copy as MovementData
@@ -474,14 +477,14 @@ func test_fighter_state_copy_carries_the_grapple_fields() -> void:
 	assert_int(original.mode).is_equal(FighterState.Mode.GRAPPLE)
 
 
-# The hand numbers above against the config they must match (movement_v0.tres at load): the two
-# grapple times become ticks by the rule of Ticks.from_ms, within half a tick (DEC-0004, rule 3),
-# and the block speed is 50 % of the pull.
+# The hand numbers above against the config they must match (movement_shoulder.tres at load,
+# movement_v0.tres but the aim; TASK-12.16): the two grapple times become ticks by the rule of
+# Ticks.from_ms, within half a tick (DEC-0004, rule 3), and the block speed is 50 % of the pull.
 func test_the_config_carries_the_grapple_numbers_of_the_design(
 	tickrate: int,
 	_test_parameters := [[30], [60]],
 ) -> void:
-	var config := MovementRig.load_config(tickrate)
+	var config := MovementRig.load_shoulder_config(tickrate)
 	assert_int(config.grapple_attach_ticks).is_equal(ATTACH_TICKS[tickrate])
 	assert_int(config.grapple_attach_ticks).is_equal(Ticks.from_ms(GRAPPLE_ATTACH_MS, tickrate))
 	assert_int(absi(config.grapple_attach_ticks * 1000 - GRAPPLE_ATTACH_MS * tickrate)) \
@@ -795,7 +798,7 @@ func test_in_reach_measures_from_o_with_the_yaw_inclusive_at_both_limits(
 	var yaw := deg_to_rad(yaw_deg)
 	var point := _origin_of(feet, yaw) + offset_from_origin
 	for tickrate: int in [30, 60]:
-		var config := MovementRig.load_config(tickrate)
+		var config := MovementRig.load_shoulder_config(tickrate)
 		var message := "in_reach for %s at yaw %.0f° (%.4f m from O) at %d ticks" % [
 			offset_from_origin,
 			yaw_deg,
@@ -815,7 +818,7 @@ func test_in_reach_follows_the_aim_side_of_the_config(
 ) -> void:
 	var feet := Vector3(3.0, 1.0, -2.0)
 	var ahead_of_the_shoulder := _shoulder_of(feet) + Vector3.FORWARD * GRAPPLE_RANGE_M
-	var right := MovementRig.load_config(tickrate)
+	var right := MovementRig.load_shoulder_config(tickrate)
 	var centre := _config_with_aim_side(0.0, tickrate)
 	var left := _config_with_aim_side(-AIM_SIDE_M, tickrate)
 	assert_float(centre.aim_side).is_equal_approx(0.0, HAIR)

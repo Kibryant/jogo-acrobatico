@@ -15,6 +15,7 @@ extends GdUnitTestSuite
 const NetfoxTicks := preload("res://test/support/netfox_ticks.gd")
 const SyncObserver := preload("res://test/support/sync_observer.gd")
 const MATCH_SCENE := preload("res://match/match.tscn")
+const ShoulderNumbers := preload("res://test/support/shoulder_numbers.gd")
 
 ## Ticks netfox rolls back on every loop: the depth of a 220 ms ping at 60 ticks (rede.md §4).
 const DEPTH := 7
@@ -186,6 +187,9 @@ func _match_with(starts: Array[Vector3]) -> Match:
 	var node := MATCH_SCENE.instantiate()
 	assert(node is Match, "match.tscn must have a Match at its root")
 	var game_match := node as Match
+	# The shoulder's numbers, which these cases are built on: the default until TASK-12.16
+	# (F-222).
+	ShoulderNumbers.give(game_match)
 	add_child(game_match)
 	for slot: int in starts.size():
 		var fighter := game_match.spawn_fighter(slot, multiplayer.get_unique_id())

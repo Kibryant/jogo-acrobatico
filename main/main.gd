@@ -3,8 +3,9 @@
 # - no argument: Sozinho, Godot's offline peer, where this PC is its own server (rede.md §8), with
 #   a dummy at the second spawn point (TASK-10.7) that attacks the player every 3 s (TASK-12.2),
 #   with only guard breaks on --dummy=guard_break (TASK-12.4), or holding its guard and never
-#   attacking on --dummy=block (F-213), with the centered camera on --camera=center (TASK-12.15),
-#   which records the session as a replay (ReplayRecorder; TASK-10.3), and plays one with --watch;
+#   attacking on --dummy=block (F-213), with the camera over the shoulder on --camera=shoulder
+#   (TASK-12.16), which records the session as a replay (ReplayRecorder; TASK-10.3), and plays
+#   one with --watch;
 # - --server, or the build exported as a dedicated server: the server, without a screen or a
 #   fighter of its own, which gives a fighter to each player the handshake accepts;
 # - --connect=host:port: a client, which plays its own fighter and mirrors the others; with --bot,
@@ -52,10 +53,11 @@ const SIMULATOR_FRAMES := 10
 ## for the latency, so the clients still hear the goodbye. Claude's v0: a margin over the proxy's
 ## loop of 1 ms (network-simulator.gd).
 const PROXY_DRAIN_MARGIN_MS := 100
-## Sozinho's centered camera, on --camera=center (movimento.md, "Câmera": "Subida"; TASK-12.15;
-## F-219): its camera numbers, and the movement numbers whose point O rises with it.
-const CAMERA_CENTER_PATH := "res://data/camera_center.tres"
-const MOVEMENT_CENTER_PATH := "res://data/movement_center.tres"
+## Sozinho's camera over the right shoulder, on --camera=shoulder (TASK-12.16; F-222): its camera
+## numbers, and the movement numbers whose point O sits beside the body with it. The default, the
+## centered camera, is camera_v0.tres and movement_v0.tres (DEC-0059).
+const CAMERA_SHOULDER_PATH := "res://data/camera_shoulder.tres"
+const MOVEMENT_SHOULDER_PATH := "res://data/movement_shoulder.tres"
 const USAGE := """Usage, with the game's arguments after "--":
   (no argument)            play Sozinho: this PC is its own server, with a dummy at the second
                            spawn point to stand on and bump into, which attacks the player
@@ -67,12 +69,12 @@ const USAGE := """Usage, with the game's arguments after "--":
     --dummy=block          the dummy holds its guard and never attacks: the sword stops on the
                            guard, the guard break goes through it, and a charged thrown the
                            moment you go dark lands while the dummy still glows.
-    --camera=center        play Sozinho with the centered camera: no shoulder and 0.6 m higher,
-                           its pivot 2.2 m above the feet, where the aim leaves from too; the
-                           cable still leaves the body's shoulder, 1.6 m up. --camera=shoulder,
-                           or no --camera, keeps the camera over the right shoulder. Only
-                           Sozinho: the server and the clients need the same aim, and --watch
-                           plays the one its file was recorded with.
+    --camera=shoulder      play Sozinho with the camera over the right shoulder, 0.8 m to the
+                           right of the pivot, where the aim leaves from too, to compare. The
+                           default, or --camera=center, is the centered camera: no shoulder and
+                           0.6 m higher, its pivot 2.2 m above the feet. Only Sozinho: the
+                           server and the clients need the same aim, and --watch plays the one
+                           its file was recorded with.
   --server                 run the dedicated server; open Godot with --headless, it has no screen.
     --port=N               the server's port, 7777/udp when not given.
     --stop-file=PATH       the server closes cleanly, with exit code 0, when PATH appears.
@@ -196,15 +198,16 @@ func _first_frame() -> void:
 # or, on --dummy=guard_break, only guard breaks, to train the tech (TASK-12.4; F-212); on
 # --dummy=block it holds its guard instead and never attacks (F-213). The player
 # judges a rule of two bodies against it, the head first, and the guard. The replay records both.
-# On --camera=center the match takes the centered camera and the movement numbers whose point O
-# rises with it, for every fighter, the dummy's aim included (TASK-12.15); the replay's header
-# carries that aim.
+# The match plays with the centered camera, the default (DEC-0059); on --camera=shoulder it takes
+# the camera over the shoulder and the movement numbers whose point O sits beside the body with it,
+# for every fighter, the dummy's aim included (TASK-12.16; F-222); the replay's header carries that
+# aim.
 func start_solo() -> void:
 	var started: int = await NetworkTime.start()
 	assert(started == OK, "netfox's clock did not start: %s" % error_string(started))
-	if options.camera_centered:
-		var movement := _load_centered_movement()
-		var camera := _load_centered_camera()
+	if options.camera_on_shoulder:
+		var movement := _load_shoulder_movement()
+		var camera := _load_shoulder_camera()
 		_start_match(movement, null, camera)
 		_log(solo_camera_line(camera, movement))
 	else:
@@ -516,8 +519,9 @@ func _remove_fighter(slot: int) -> void:
 
 
 # The match of the session; movement_data, combat_data and camera_data, when given, replace
-# movement_v0.tres, combat_v0.tres and camera_v0.tres, as a replay's numbers and Sozinho's centered
-# camera do (TASK-12.15). The player's options go with it, for the camera and the options screen.
+# movement_v0.tres, combat_v0.tres and camera_v0.tres, as a replay's numbers (TASK-12.15) and
+# Sozinho's camera over the shoulder do (TASK-12.16). The player's options go with it, for the
+# camera and the options screen.
 func _start_match(
 	movement_data: MovementData = null,
 	combat_data: CombatData = null,
@@ -805,23 +809,24 @@ static func solo_dummy_line(only_guard_breaks: bool, holds_guard := false) -> St
 	)
 
 
-## The line Sozinho's log says about its camera on --camera=center (TASK-12.15; F-219): the
-## centered camera's numbers, read from its data, where the aim and the cable leave from, and how
-## to go back to the camera over the right shoulder.
+## The line Sozinho's log says about its camera on --camera=shoulder (TASK-12.16; F-222): the
+## shoulder camera's numbers, read from its data, where the aim and the cable leave from, and how
+## to go back to the centered camera, the default (DEC-0059).
 static func solo_camera_line(camera: CameraData, movement: MovementData) -> String:
 	return (
-		"sozinho: the centered camera (--camera=center): no shoulder and %.1f m higher, its pivot"
-		% camera.rise_m
-		+ " %.1f m above the feet, where the aim's point O sits too, on the body's axis; the cable"
+		"sozinho: the camera over the right shoulder (--camera=shoulder): %.1f m to the right of"
+		% camera.shoulder_m
+		+ " its pivot, %.1f m above the feet, where the aim's point O sits too; the cable"
 		% (camera.pivot_height_m + camera.rise_m)
-		+ " and the corner's second ray still leave the body's shoulder, %.1f m up"
+		+ " and the corner's second ray leave the body's shoulder, %.1f m up"
 		% movement.aim_height_m
-		+ " (--camera=shoulder, or no --camera, for the camera over the right shoulder)"
+		+ " (no --camera, or --camera=center, for the centered camera, the default)"
 	)
 
 
 ## The line --watch's log says about the camera it made from the file's header (TASK-12.15): its
-## shoulder and its rise, centered when the file was recorded with --camera=center.
+## shoulder and its rise, centered when the file was recorded with the centered camera, the
+## default since TASK-12.16, or with --camera=center before it.
 static func watch_camera_line(camera: CameraData) -> String:
 	var centered := camera.shoulder_m == 0.0 and camera.rise_m != 0.0
 	return "sozinho: the replay's camera, from its header: shoulder %.1f m, rise %.1f m%s" % [
@@ -831,15 +836,15 @@ static func watch_camera_line(camera: CameraData) -> String:
 	]
 
 
-static func _load_centered_camera() -> CameraData:
-	var resource: Resource = load(CAMERA_CENTER_PATH)
-	assert(resource is CameraData, "%s must load as a CameraData" % CAMERA_CENTER_PATH)
+static func _load_shoulder_camera() -> CameraData:
+	var resource: Resource = load(CAMERA_SHOULDER_PATH)
+	assert(resource is CameraData, "%s must load as a CameraData" % CAMERA_SHOULDER_PATH)
 	return resource as CameraData
 
 
-static func _load_centered_movement() -> MovementData:
-	var resource: Resource = load(MOVEMENT_CENTER_PATH)
-	assert(resource is MovementData, "%s must load as a MovementData" % MOVEMENT_CENTER_PATH)
+static func _load_shoulder_movement() -> MovementData:
+	var resource: Resource = load(MOVEMENT_SHOULDER_PATH)
+	assert(resource is MovementData, "%s must load as a MovementData" % MOVEMENT_SHOULDER_PATH)
 	return resource as MovementData
 
 

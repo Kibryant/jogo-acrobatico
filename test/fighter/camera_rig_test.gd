@@ -9,13 +9,17 @@
 # (DEC-0045 §2; criteria 1, 2 and 6 of TASK-10.11). TASK-12.15 adds the centered camera,
 # camera_center.tres: no shoulder and a rise of 0,6 m, the pivot 2,2 m above the feet, whose
 # optical axis passes through the raised point O of movement_center.tres (movimento.md, "Câmera":
-# "Subida"; criteria 1 and 2 of TASK-12.15).
+# "Subida"; criteria 1 and 2 of TASK-12.15). TASK-12.16 makes the centered camera the default
+# (DEC-0059; F-222): its numbers are camera_v0.tres and movement_v0.tres, and the shoulder's,
+# which the cases over the shoulder read, camera_shoulder.tres.
 extends GdUnitTestSuite
 
 const CAMERA_RIG_SCENE := preload("res://fighter/camera_rig.tscn")
-const CAMERA_V0 := "res://data/camera_v0.tres"
-const CAMERA_CENTER := "res://data/camera_center.tres"
-const MOVEMENT_CENTER := "res://data/movement_center.tres"
+## The camera over the right shoulder, the default until TASK-12.16 and Sozinho's --camera=shoulder
+## since (F-222): the suite's base, which every case of the shoulder reads.
+const CAMERA_SHOULDER := "res://data/camera_shoulder.tres"
+const CAMERA_CENTER := "res://data/camera_v0.tres" # centered, the default since TASK-12.16
+const MOVEMENT_CENTER := "res://data/movement_v0.tres" # centered, the default since TASK-12.16
 const HAIR := 1e-6
 const DEGREE := PI / 180.0
 # m: the engine's ray and transforms in 32-bit floats, far below a pixel; not a design number.
@@ -35,15 +39,15 @@ const BEHIND_FACE_Z := 1.9
 
 
 func _data() -> CameraData:
-	var resource: Resource = load(CAMERA_V0)
-	assert(resource is CameraData, "%s must load as a CameraData" % CAMERA_V0)
+	var resource: Resource = load(CAMERA_SHOULDER)
+	assert(resource is CameraData, "%s must load as a CameraData" % CAMERA_SHOULDER)
 	return resource as CameraData
 
 
-# A copy of camera_v0.tres with another shoulder: load() caches the resource.
+# A copy of camera_shoulder.tres with another shoulder: load() caches the resource.
 func _data_with_shoulder(shoulder_m: float) -> CameraData:
 	var copy: Resource = _data().duplicate()
-	assert(copy is CameraData, "a duplicate of %s must still be a CameraData" % CAMERA_V0)
+	assert(copy is CameraData, "a duplicate of %s must still be a CameraData" % CAMERA_SHOULDER)
 	var data := copy as CameraData
 	data.shoulder_m = shoulder_m
 	return data
@@ -55,7 +59,8 @@ func _center_data() -> CameraData:
 	return resource as CameraData
 
 
-# The movement numbers paired with camera_center.tres, whose point O rises with the camera.
+# The movement numbers paired with the centered camera, movement_v0.tres since TASK-12.16
+# (movement_center.tres before), whose point O rises with the camera.
 func _center_config() -> MovementConfig:
 	var resource: Resource = load(MOVEMENT_CENTER)
 	assert(resource is MovementData, "%s must load as a MovementData" % MOVEMENT_CENTER)
@@ -281,9 +286,10 @@ func test_a_wall_to_the_right_slides_the_shoulder_toward_the_centre(
 		assert_float(face_x - rig.camera.global_position.x).is_equal_approx(MARGIN_M, NEAR)
 
 
-# Criterion 1 of TASK-12.15: camera_center.tres raises the pivot 0,6 m, to 2,2 m above the feet, and
-# the camera sits 3,5 m behind it with no shoulder, at today's distance and field of view. The
-# second arm has no length, so it collides with no layer and casts nothing.
+# Criterion 1 of TASK-12.15: the centered camera, camera_v0.tres since TASK-12.16
+# (camera_center.tres before), raises the pivot 0,6 m, to 2,2 m above the feet, and the camera
+# sits 3,5 m behind it with no shoulder, at today's distance and field of view. The second arm
+# has no length, so it collides with no layer and casts nothing.
 func test_the_centered_camera_sits_behind_a_pivot_2_2_m_up_with_no_shoulder() -> void:
 	var target: Node3D = auto_free(Node3D.new())
 	add_child(target)
@@ -308,8 +314,9 @@ func test_the_centered_camera_sits_behind_a_pivot_2_2_m_up_with_no_shoulder() ->
 
 # Criteria 1 and 2 of TASK-12.15: for any yaw and pitch, the centered camera looks along the view
 # basis, 3,5 m behind the raised pivot, and its optical axis, 3,5 m ahead, reaches the point O of
-# movement_center.tres, on the body's axis 2,2 m above the feet: the pitch turns about the line of
-# O, so the screen's centre stays the aim's ray at any pitch.
+# movement_v0.tres (movement_center.tres before TASK-12.16), on the body's axis 2,2 m above the
+# feet: the pitch turns about the line of O, so the screen's centre stays the aim's ray at any
+# pitch.
 func test_the_centered_cameras_optical_axis_passes_through_the_raised_point_o(
 	yaw_deg: float,
 	pitch_deg: float,

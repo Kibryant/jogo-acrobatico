@@ -2,13 +2,15 @@
 # "O golpe sai na direção da câmera, porque Aim.swing_yaw com ombro 0 já dá o golpe reto";
 # movimento.md, "Câmera": "Subida": "A câmera centrada [...] tem ombro 0 e subida 0,6 m";
 # combate.md, "A espada na mira": "A conta": the camera's yaw minus asen(ombro / convergência), so
-# no turn with a shoulder of 0). With the configuration made from data/movement_center.tres, the
+# no turn with a shoulder of 0). With the configuration made from data/movement_v0.tres, the
+# centered default since TASK-12.16 (data/movement_center.tres before; DEC-0059; F-222), the
 # light, the charged and the guard break point along the camera's yaw, and with the crosshair on
 # the axis of a target standing on the same floor each one touches from 0,9 m to the far end of
-# its reach and misses just past it, with no compensation to the side; under the default shoulder
-# of 0,8 m the charged with the crosshair on the target at 0,9 m passes beside it, which is the
-# difference. Through the public interface of core/fighter, with GrabRigs under a Duel and a
-# TickPhoto taken on every tick. Every number comes from docs/design, cited by section.
+# its reach and misses just past it, with no compensation to the side; under the shoulder of
+# 0,8 m, movement_shoulder.tres, the charged with the crosshair on the target at 0,9 m passes
+# beside it, which is the difference. Through the public interface of core/fighter, with GrabRigs
+# under a Duel and a TickPhoto taken on every tick. Every number comes from docs/design, cited by
+# section.
 extends GdUnitTestSuite
 
 const GrabRig := preload("res://test/core/fighter/grab_rig.gd")
@@ -17,7 +19,7 @@ const MovementRig := preload("res://test/core/fighter/movement_rig.gd")
 const Duel := preload("res://test/core/fighter/duel.gd")
 
 ## The centered camera's movement numbers (F-219 §1: "Os dados").
-const MOVEMENT_CENTER := "res://data/movement_center.tres"
+const MOVEMENT_CENTER := "res://data/movement_v0.tres" # centered, the default since TASK-12.16
 const FIRST_TICK := 1000 # any tick: the rules read stamps, not counts (visao-geral.md)
 # The moves' IDs (glossario.md, "Golpe leve", "Golpe carregado" and "Quebra de guarda").
 const LIGHT := &"light_attack"
@@ -71,8 +73,8 @@ const ELSEWHERE := Vector3(3.0, 0.0, -2.0)
 const FACING_BACK := PI # the target looks toward +Z; where it looks changes nothing here
 
 
-# The numbers of movement_center.tres as the configuration of one tickrate, or null, with the
-# case failed, while the file does not exist.
+# The centered numbers, movement_v0.tres's since TASK-12.16, as the configuration of one
+# tickrate, or null, with the case failed, while the file does not exist.
 func _center(tickrate: int) -> MovementConfig:
 	var exists := ResourceLoader.exists(MOVEMENT_CENTER)
 	assert_bool(exists).override_failure_message("%s does not exist" % MOVEMENT_CENTER).is_true()
@@ -423,14 +425,14 @@ func test_the_centered_moves_miss_past_their_reach_from_any_feet_and_yaw(
 
 # The difference the centered camera makes: at 0,9 m, nearer than the 1,11 m where the default
 # camera's charged starts to touch, the charged with the crosshair on the target's axis misses
-# under the shoulder of 0,8 m (movement_v0.tres) and needs compensation to the side; with the
-# centered camera, the same crosshair on the same target touches.
+# under the shoulder of 0,8 m (movement_shoulder.tres since TASK-12.16) and needs compensation to
+# the side; with the centered camera, the same crosshair on the same target touches.
 func test_at_0_9_m_the_shoulder_cameras_charged_misses_and_the_centered_one_touches(
 	tickrate: int,
 	_test_parameters := [[60], [30]],
 ) -> void:
 	assert_float(NEAR_M).is_less(CHARGED_NEAREST_UNDER_THE_SHOULDER_M)
-	var shoulder := MovementRig.load_config(tickrate)
+	var shoulder := MovementRig.load_shoulder_config(tickrate)
 	assert_float(shoulder.aim_side).is_equal_approx(SHOULDER_M, HAIR)
 	var beside := _on_the_aim_line(ELSEWHERE, FIRST_YAW, NEAR_M, shoulder.aim_side)
 	var missed := _swing_at(CHARGED, shoulder, ELSEWHERE, FIRST_YAW, beside)

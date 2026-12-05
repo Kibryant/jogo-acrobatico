@@ -5,7 +5,11 @@
 # config.aim_rise_m:f64 beside the side. A header with the centered camera's numbers, side 0 and
 # rise 0,6 m (movimento.md, "Câmera": "Subida"), comes back with them and plays without --force;
 # a file without the rise's line, as one recorded before this task, plays only with --force, the
-# rise at the game's own 0. These files are written here, without a match.
+# rise at 0. These files are written here, without a match.
+# TASK-12.16 makes the centered camera the default (DEC-0059; F-222): this build's header carries
+# side 0 and rise 0,6 m, and a header with the shoulder's numbers, side 0,8 m and no rise, as every
+# file recorded before TASK-12.16, comes back with them. A file without the rise's line plays it at
+# 0, the value before the field existed, never at the default's 0,6 m.
 extends GdUnitTestSuite
 
 ## netfox's tick of the files' first rows: not 0, as in a long session.
@@ -13,12 +17,12 @@ const FIRST_TICK := 500
 # The names the plan fixes (F-219 §1: "Os dados").
 const AIM_RISE := "aim_rise_m"
 const AIM_SIDE := "aim_side_m"
-# movimento.md, "Câmera": "Subida": "0 no padrão; 0,6 na câmera centrada"; "Ombro": 0,8 m in the
-# default camera, 0 in the centered one.
+# movimento.md, "Câmera": "Subida": 0,6 in the centered camera, the default since TASK-12.16, 0 in
+# the one over the shoulder; "Ombro": 0,8 m in the camera over the shoulder, 0 in the centered one.
 const CENTER_RISE_M := 0.6
 const CENTER_SIDE_M := 0.0
-const V0_RISE_M := 0.0
-const V0_SIDE_M := 0.8
+const SHOULDER_RISE_M := 0.0
+const SHOULDER_SIDE_M := 0.8
 # What a number that does not exist yet reads as: no length of the game.
 const NO_SUCH_FIELD := -424242.0
 
@@ -93,8 +97,8 @@ func _float_of(object: Object, field: String) -> float:
 	return NO_SUCH_FIELD
 
 
-# The header of this build has the rise's line, typed f64, with the game's own number, 0, beside
-# the side's.
+# The header of this build has the rise's line, typed f64, with the game's own number beside the
+# side's: since TASK-12.16, the centered camera's rise of 0,6 m and side of 0.
 func test_the_header_carries_the_aim_rise_as_a_typed_line() -> void:
 	var types := ReplayFile.movement_types()
 	assert_str(types.get(AIM_RISE, "")) \
@@ -108,8 +112,29 @@ func test_the_header_carries_the_aim_rise_as_a_typed_line() -> void:
 	var replay := _judged(text)
 	assert_bool(replay.playable(false)).is_true()
 	var data := replay.movement_data()
-	assert_float(_float_of(data, AIM_RISE)).is_equal(V0_RISE_M)
-	assert_float(data.aim_side_m).is_equal(V0_SIDE_M)
+	assert_float(_float_of(data, AIM_RISE)).is_equal(CENTER_RISE_M)
+	assert_float(data.aim_side_m).is_equal(CENTER_SIDE_M)
+
+
+# Criterion 2 of TASK-12.16: a header with the shoulder's numbers, side 0,8 m and no rise, as every
+# file recorded before TASK-12.16, comes back with them, bit for bit, though the default is now
+# centered, and plays without --force when it is this build's otherwise.
+func test_a_header_with_the_shoulders_aim_comes_back_with_side_0_8_and_rise_0() -> void:
+	var text := _file().to_text()
+	text = _with_header(text, _key(AIM_RISE), ReplayFile.f64_cell(SHOULDER_RISE_M))
+	text = _with_header(text, _key(AIM_SIDE), ReplayFile.f64_cell(SHOULDER_SIDE_M))
+	var replay := _judged(text)
+	assert_array(replay.errors).is_empty()
+	assert_array(replay.refusals).is_empty()
+	assert_bool(replay.playable(false)).is_true()
+	var data := replay.movement_data()
+	assert_bool(var_to_bytes(data.aim_side_m) == var_to_bytes(SHOULDER_SIDE_M)) \
+			.override_failure_message("the side came back as %s" % data.aim_side_m) \
+			.is_true()
+	assert_float(_float_of(data, AIM_RISE)).is_equal(SHOULDER_RISE_M)
+	var config := MovementConfig.create(data, 60)
+	assert_float(_float_of(config, "aim_rise")).is_equal(SHOULDER_RISE_M)
+	assert_float(config.aim_side).is_equal(SHOULDER_SIDE_M)
 
 
 # Criterion 5: a header written with the centered camera's numbers, the side 0 and the rise
@@ -142,7 +167,8 @@ func test_a_header_with_the_centered_aim_comes_back_with_side_0_and_rise_0_6_m()
 
 
 # Criterion 5: a replay recorded before this task has no line for the rise: it is another build,
-# which plays only with --force, the rise at the game's own number, 0.
+# which plays only with --force, the rise at 0. Since TASK-12.16 the game's own rise is 0,6 m, and
+# the file still plays at 0, the rise before the field existed, with its side of 0,8 m.
 func test_a_file_without_the_aim_rise_plays_only_with_force_the_rise_at_0() -> void:
 	var text := _file().to_text()
 	assert_bool(_has_line(text, _key(AIM_RISE))) \
@@ -155,4 +181,10 @@ func test_a_file_without_the_aim_rise_plays_only_with_force_the_rise_at_0() -> v
 			.is_true()
 	assert_bool(old.playable(false)).is_false()
 	assert_bool(old.playable(true)).is_true()
-	assert_float(_float_of(old.movement_data(), AIM_RISE)).is_equal(V0_RISE_M)
+	assert_float(_float_of(old.movement_data(), AIM_RISE)).is_equal(SHOULDER_RISE_M)
+	var shoulder_text := _with_header(text, _key(AIM_SIDE), ReplayFile.f64_cell(SHOULDER_SIDE_M))
+	var before := _without_line(shoulder_text, "%s%s:" % [ReplayFile.CONFIG_PREFIX, AIM_RISE])
+	var older := _judged(before)
+	assert_bool(older.playable(true)).is_true()
+	assert_float(older.movement_data().aim_side_m).is_equal(SHOULDER_SIDE_M)
+	assert_float(_float_of(older.movement_data(), AIM_RISE)).is_equal(SHOULDER_RISE_M)

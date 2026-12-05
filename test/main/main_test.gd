@@ -20,7 +20,8 @@ const SPAWN_B := Vector3(-6, 0, -1) # arena.tscn: SpawnB
 const HAIR := 1e-4
 ## s of wall clock Sozinho plays before the session ends: netfox's real clock runs ticks in it.
 const PLAY_S := 0.3
-# movimento.md, "Câmera": "Altura do pivô", "Ombro" and "Subida" (0,6 m in the centered camera).
+# movimento.md, "Câmera": "Altura do pivô", "Ombro" (0,8 m over the shoulder) and "Subida" (0,6 m in
+# the centered camera, the default since TASK-12.16).
 const AIM_HEIGHT_M := 1.6
 const SHOULDER_M := 0.8
 const CENTER_RISE_M := 0.6
@@ -292,18 +293,24 @@ func test_the_main_applies_the_options_file_before_the_match() -> void:
 	assert_str(FileAccess.get_file_as_string(_options_path)).is_equal(written)
 
 
-# Criteria 1 and 2 of TASK-12.15 (F-219 §1): --camera=center opens Sozinho with the centered
-# camera, camera_center.tres, and the movement numbers whose point O rises with it,
-# movement_center.tres, for every fighter of the match, the dummy's aim included: the camera's
-# pivot 2,2 m above the player's feet, with no shoulder. The usage names the option, and Sozinho's
-# log line names the centered camera with its numbers, read from its data.
-func test_camera_center_plays_sozinho_with_the_centered_camera_and_its_aim() -> void:
-	var main := _main(["--no-replay", "--camera=center"])
+# Criterion 1 of TASK-12.16 (F-222; DEC-0059), after criteria 1 and 2 of TASK-12.15: Sozinho
+# opens with the centered camera, camera_v0.tres, and the movement numbers whose point O rises with
+# it, movement_v0.tres, for every fighter of the match, the dummy's aim included: the camera's
+# pivot 2,2 m above the player's feet, with no shoulder. No --camera and --camera=center, the
+# experiment's option, give the same; the usage names both options.
+func test_sozinho_plays_with_the_centered_camera_and_its_aim_by_default(
+	argument: String,
+	_test_parameters := [[""], ["--camera=center"]],
+) -> void:
+	var arguments: Array[String] = ["--no-replay"]
+	if not argument.is_empty():
+		arguments.append(argument)
+	var main := _main(arguments)
 	await get_tree().process_frame
 	var game_match := main.current_match
 	assert_object(game_match).is_not_null()
-	assert_str(game_match.camera_data.resource_path).is_equal(Main.CAMERA_CENTER_PATH)
-	assert_str(game_match.movement_data.resource_path).is_equal(Main.MOVEMENT_CENTER_PATH)
+	assert_str(game_match.camera_data.resource_path).is_equal(Match.CAMERA_DATA_PATH)
+	assert_str(game_match.movement_data.resource_path).is_equal(Match.MOVEMENT_DATA_PATH)
 	assert_float(game_match.camera_data.shoulder_m).is_equal(0.0)
 	assert_float(game_match.camera_data.rise_m).is_equal_approx(CENTER_RISE_M, 1e-9)
 	assert_float(game_match.config.aim_side).is_equal(0.0)
@@ -321,33 +328,25 @@ func test_camera_center_plays_sozinho_with_the_centered_camera_and_its_aim() -> 
 	assert_object(dummy.config).is_same(game_match.config)
 	assert_str(Main.USAGE).contains("--camera=center")
 	assert_str(Main.USAGE).contains("--camera=shoulder")
-	var line := Main.solo_camera_line(game_match.camera_data, game_match.movement_data)
-	for said: String in [
-		"sozinho: the centered camera (--camera=center)",
-		"no shoulder and 0.6 m higher",
-		"2.2 m above the feet",
-		"the body's shoulder, 1.6 m up",
-		"--camera=shoulder",
-	]:
-		assert_str(line).override_failure_message("the line leaves out: %s" % said).contains(said)
 
 
-# Criterion 1 of TASK-12.15: without --camera, or with --camera=shoulder, Sozinho keeps
-# camera_v0.tres and movement_v0.tres, the camera over the right shoulder.
-func test_without_camera_center_sozinho_keeps_the_camera_over_the_shoulder(
-	argument: String,
-	_test_parameters := [[""], ["--camera=shoulder"]],
-) -> void:
-	var arguments: Array[String] = ["--no-replay"]
-	if not argument.is_empty():
-		arguments.append(argument)
-	var main := _main(arguments)
+# Criterion 1 of TASK-12.16 (F-222): --camera=shoulder opens Sozinho with the camera over the right
+# shoulder, camera_shoulder.tres, and the movement numbers whose point O sits beside the body with
+# it, movement_shoulder.tres, for every fighter, the dummy's aim included: the pivot 1,6 m above the
+# feet and the shoulder of 0,8 m. Sozinho's log line names the camera with its numbers, read from
+# its data, and how to go back to the default.
+func test_camera_shoulder_plays_sozinho_with_the_camera_over_the_shoulder() -> void:
+	var main := _main(["--no-replay", "--camera=shoulder"])
 	await get_tree().process_frame
 	var game_match := main.current_match
-	assert_str(game_match.camera_data.resource_path).is_equal(Match.CAMERA_DATA_PATH)
-	assert_str(game_match.movement_data.resource_path).is_equal(Match.MOVEMENT_DATA_PATH)
+	assert_object(game_match).is_not_null()
+	assert_str(game_match.camera_data.resource_path).is_equal(Main.CAMERA_SHOULDER_PATH)
+	assert_str(game_match.movement_data.resource_path).is_equal(Main.MOVEMENT_SHOULDER_PATH)
+	assert_float(game_match.camera_data.shoulder_m).is_equal_approx(SHOULDER_M, 1e-9)
+	assert_float(game_match.camera_data.rise_m).is_equal(0.0)
 	assert_float(game_match.config.aim_side).is_equal_approx(SHOULDER_M, 1e-9)
 	assert_float(game_match.config.aim_rise).is_equal(0.0)
+	assert_float(game_match.config.aim_height).is_equal_approx(AIM_HEIGHT_M, 1e-9)
 	var fighter := game_match.fighter_at(Match.PLAYER_SLOT)
 	var rig := game_match.camera_rig
 	assert_float(rig.global_position.y - fighter.global_position.y).is_equal_approx(
@@ -355,24 +354,51 @@ func test_without_camera_center_sozinho_keeps_the_camera_over_the_shoulder(
 		HAIR,
 	)
 	assert_float(rig.shoulder.spring_length).is_equal_approx(SHOULDER_M, 1e-6)
+	var dummy := game_match.fighter_at(Match.DUMMY_SLOT)
+	assert_object(dummy).is_not_null()
+	assert_object(dummy.config).is_same(game_match.config)
+	var line := Main.solo_camera_line(game_match.camera_data, game_match.movement_data)
+	for said: String in [
+		"sozinho: the camera over the right shoulder (--camera=shoulder)",
+		"0.8 m to the right",
+		"1.6 m above the feet",
+		"the body's shoulder, 1.6 m up",
+		"--camera=center",
+	]:
+		assert_str(line).override_failure_message("the line leaves out: %s" % said).contains(said)
 
 
 # Criterion 1 of TASK-12.15: the player's sensitivity, from the options file, applies with the
-# centered camera too.
-func test_the_players_sensitivity_applies_with_the_centered_camera() -> void:
+# centered camera too, the default since TASK-12.16, and with the camera over the shoulder.
+func test_the_players_sensitivity_applies_with_the_centered_camera(
+	argument: String,
+	path: String,
+	_test_parameters := [
+		["", Match.CAMERA_DATA_PATH],
+		["--camera=center", Match.CAMERA_DATA_PATH],
+		["--camera=shoulder", Main.CAMERA_SHOULDER_PATH],
+	],
+) -> void:
 	var file := ConfigFile.new()
 	file.set_value("mouse", "sensitivity", 0.1)
 	assert_int(file.save(_options_path)).is_equal(OK)
-	var main := _main(["--no-replay", "--camera=center"])
+	var arguments: Array[String] = ["--no-replay"]
+	if not argument.is_empty():
+		arguments.append(argument)
+	var main := _main(arguments)
 	await get_tree().process_frame
-	assert_str(main.current_match.camera_data.resource_path).is_equal(Main.CAMERA_CENTER_PATH)
+	assert_str(main.current_match.camera_data.resource_path).is_equal(path)
 	assert_float(main.current_match.camera_rig.sensitivity_deg_per_px).is_equal_approx(0.1, 1e-6)
 
 
-# Without an options file the centered camera turns at the default, camera_v0.tres's, which is
-# camera_center.tres's too: the sensitivity is today's (criterion 1 of TASK-12.15).
-func test_without_options_the_centered_camera_turns_at_the_default_sensitivity() -> void:
-	var main := _main(["--no-replay", "--camera=center"])
+# Without an options file either camera, the centered one of --camera=center and the shoulder one
+# of --camera=shoulder, turns at the default sensitivity, camera_v0.tres's, which is
+# camera_shoulder.tres's too: the sensitivity is today's (criterion 1 of TASK-12.15).
+func test_without_options_either_camera_turns_at_the_default_sensitivity(
+	argument: String,
+	_test_parameters := [["--camera=center"], ["--camera=shoulder"]],
+) -> void:
+	var main := _main(["--no-replay", argument])
 	await get_tree().process_frame
 	var default := OptionsStore.default_sensitivity()
 	assert_float(main.current_match.camera_data.sensitivity_deg_per_px).is_equal(default)
@@ -380,14 +406,15 @@ func test_without_options_the_centered_camera_turns_at_the_default_sensitivity()
 	assert_float(rig.sensitivity_deg_per_px).is_equal_approx(default, 1e-9)
 
 
-# Criterion 5 of TASK-12.15: a session played with --camera=center records the centered aim in the
-# replay's header, the side 0 and the rise 0,6 m, and the file plays without --force, the same on
-# every tick; the camera --watch makes from it is the centered one, and its log line says so.
+# Criterion 5 of TASK-12.15, and criterion 1 of TASK-12.16: a session played with the default
+# camera records the centered aim in the replay's header, the side 0 and the rise 0,6 m, and the
+# file plays without --force, the same on every tick; the camera --watch makes from it is the
+# centered one, and its log line says so.
 func test_a_centered_session_records_its_aim_and_replays_the_same_without_force() -> void:
 	_folder = OS.get_temp_dir().path_join("jogo-acrobatico-main-test-%d" % Time.get_ticks_usec())
 	DirAccess.make_dir_recursive_absolute(_folder)
 	var path := _folder.path_join("centered.replay")
-	var main := _main(["--replay=%s" % path, "--camera=center"])
+	var main := _main(["--replay=%s" % path])
 	await get_tree().create_timer(PLAY_S).timeout
 	main.end_session()
 	var replay := ReplayFile.open(path)
@@ -409,6 +436,44 @@ func test_a_centered_session_records_its_aim_and_replays_the_same_without_force(
 	assert_float(camera.shoulder_m).is_equal(0.0)
 	assert_float(camera.rise_m).is_equal_approx(CENTER_RISE_M, 1e-9)
 	assert_str(Main.watch_camera_line(camera)).contains("the centered camera")
-	assert_str(Main.watch_camera_line(ReplayFile.this_build().camera_data())).is_equal(
+	var shoulder: Resource = load(Main.CAMERA_SHOULDER_PATH)
+	assert_bool(shoulder is CameraData).is_true()
+	if shoulder is CameraData:
+		assert_str(Main.watch_camera_line(shoulder as CameraData)).is_equal(
+			"sozinho: the replay's camera, from its header: shoulder 0.8 m, rise 0.0 m"
+		)
+
+
+# Criterion 2 of TASK-12.16: a session played with --camera=shoulder records the shoulder's aim in
+# its header, the side 0,8 m and no rise, though the default is now centered; the file plays with
+# those numbers, the same on every tick, and the camera --watch makes from it is the one over the
+# shoulder, never the default. Recorded in a temporary folder, never user://replays/.
+func test_a_session_over_the_shoulder_replays_and_is_watched_over_the_shoulder() -> void:
+	_folder = OS.get_temp_dir().path_join("jogo-acrobatico-main-test-%d" % Time.get_ticks_usec())
+	DirAccess.make_dir_recursive_absolute(_folder)
+	var path := _folder.path_join("shoulder.replay")
+	var main := _main(["--replay=%s" % path, "--camera=shoulder"])
+	await get_tree().create_timer(PLAY_S).timeout
+	main.end_session()
+	var replay := ReplayFile.open(path)
+	assert_array(replay.errors).is_empty()
+	replay.judge(ReplayFile.this_build())
+	assert_array(replay.refusals).override_failure_message("%s" % replay.refusals).is_empty()
+	assert_bool(replay.playable(false)).is_true()
+	var data := replay.movement_data()
+	assert_float(data.aim_side_m).is_equal_approx(SHOULDER_M, 1e-9)
+	assert_float(data.aim_rise_m).is_equal(0.0)
+	assert_int(replay.tick_count()).is_greater(0)
+	if not replay.playable(false):
+		return
+	var played := await ReplayRun.new().play(self, replay, data)
+	assert_int(played.ticks).is_equal(replay.tick_count())
+	assert_bool(played.checked).is_true()
+	assert_int(played.first_apart).is_equal(-1)
+	var camera := replay.camera_data()
+	assert_float(camera.shoulder_m).is_equal_approx(SHOULDER_M, 1e-9)
+	assert_float(camera.rise_m).is_equal(0.0)
+	assert_float(camera.pivot_height_m).is_equal_approx(AIM_HEIGHT_M, 1e-9)
+	assert_str(Main.watch_camera_line(camera)).is_equal(
 		"sozinho: the replay's camera, from its header: shoulder 0.8 m, rise 0.0 m"
 	)

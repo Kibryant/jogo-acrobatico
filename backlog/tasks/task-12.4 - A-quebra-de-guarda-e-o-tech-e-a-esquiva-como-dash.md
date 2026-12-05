@@ -4,7 +4,7 @@ title: 'A quebra de guarda e o tech, e a esquiva como dash'
 status: Done
 assignee: []
 created_date: '2026-10-27 22:02'
-updated_date: '2026-11-18 14:55'
+updated_date: '2026-11-18 18:26'
 labels:
   - jogo
 milestone: m-2
@@ -58,7 +58,7 @@ Confirmadas pelo Arthur em 17/11/2026:
 <!-- DOD:BEGIN -->
 - [x] #1 Critérios de aceite verificados
 - [x] #2 Teste automatizado para toda regra do núcleo (core/)
-- [ ] #3 Diário da sessão escrito e glossário atualizado
+- [x] #3 Diário da sessão escrito e glossário atualizado
 - [x] #4 Mudanças registradas em docs/mudancas.md
 <!-- DOD:END -->
 

@@ -6,8 +6,10 @@ status: aceita
 decidido_por: Arthur (F-140 §5)
 fontes: [F-020, F-038, F-084, F-085, F-087, F-088, F-140]
 substitui: DEC-0021, só a forma da pergunta fixa (§1)
-substituida_por:
+substituida_por: DEC-0060, só o §3 (explicar de outro jeito até a resposta bater)
 ---
+
+> ⚠️ Em parte substituída por DEC-0060 em 2026-12-05: explicar de outro jeito até a resposta bater (§3) não é a regra atual. A conferência não trava: o exemplo prático vem junto da pergunta, a resposta errada ganha a explicação, e a sessão segue. O resto desta DEC continua valendo.
 
 # DEC-0043 — A conferência aberta: uma pergunta só, sem opções, antes da decisão que depende da explicação; a DEC-0021 muda só nisso
 

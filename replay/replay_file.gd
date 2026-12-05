@@ -57,6 +57,12 @@ const RULES_FOLDERS: Array[String] = [
 const RULES_EXTENSIONS: Array[String] = ["gd", "tscn"]
 ## The folder whose own scripts, and none below it, join the rules' fingerprint.
 const RULES_DATA_FOLDER := "res://data"
+## The movement fields a file may lack whose value is known all the same: every file recorded
+## before the field existed played with this one, whatever movement_v0.tres says today. A file
+## without the aim's rise was recorded before TASK-12.15, over the shoulder with no rise; since
+## TASK-12.16 movement_v0.tres rises 0,6 m (DEC-0059), and taking the rise from it would raise the
+## point O of an old session and the camera of its --watch.
+const VALUES_BEFORE_THE_FIELD: Dictionary[String, Variant] = { "aim_rise_m": 0.0 }
 
 # The columns every row has, before the input's; check is the optional one, after them.
 const TICK := "tick"
@@ -323,8 +329,10 @@ func rows_of(fighter: int) -> Array[Row]:
 
 
 # The movement numbers of the header, so a replay plays with the numbers it was recorded with even
-# after the .tres changed. A field the file lacks, which only --force plays, comes from the game's
-# own movement_v0.tres.
+# after the .tres changed: a session recorded over the shoulder still plays over the shoulder after
+# the default became centered (TASK-12.16). A field the file lacks, which only --force plays, takes
+# the value it had before it existed when that is known (VALUES_BEFORE_THE_FIELD), and otherwise
+# comes from the game's own movement_v0.tres.
 func movement_data() -> MovementData:
 	var data := MovementData.new()
 	var fallback: MovementData = null
@@ -332,6 +340,9 @@ func movement_data() -> MovementData:
 	for field: String in types:
 		if config.has(field):
 			data.set(field, config[field])
+			continue
+		if VALUES_BEFORE_THE_FIELD.has(field):
+			data.set(field, VALUES_BEFORE_THE_FIELD[field])
 			continue
 		if fallback == null:
 			var resource: Resource = load(Match.MOVEMENT_DATA_PATH)
@@ -344,8 +355,10 @@ func movement_data() -> MovementData:
 # The camera of the header's aim, for --watch (TASK-12.15): camera_v0.tres's distance, field of
 # view and collision, with the shoulder, the rise and the pivot's height of the point O the header's
 # movement numbers put the aim on, aim_side_m, aim_rise_m and aim_height_m, so the camera's
-# optical axis passes through the O the replay plays from: a session recorded with the centered
-# camera is watched centered. A copy: the loaded camera_v0.tres is shared, and never written.
+# optical axis passes through the O the replay plays from: a session recorded centered is watched
+# centered, and one recorded over the shoulder, before TASK-12.16 or with --camera=shoulder, over
+# the shoulder, never with the current default's aim. A copy: the loaded camera_v0.tres is shared,
+# and never written.
 func camera_data() -> CameraData:
 	var resource: Resource = load(Match.CAMERA_DATA_PATH)
 	assert(resource is CameraData, "%s must load as a CameraData" % Match.CAMERA_DATA_PATH)
@@ -843,7 +856,13 @@ func _read_header(lines: PackedStringArray) -> bool:
 	_check_header_values()
 	_read_columns(header["columns"])
 	for field: String in movement_types():
-		if not config.has(field):
+		if not config.has(field) and VALUES_BEFORE_THE_FIELD.has(field):
+			refusals.append(
+				"config field %s is missing from the file: --force plays it as %s, its value before"
+				% [field, VALUES_BEFORE_THE_FIELD[field]]
+				+ " the field existed",
+			)
+		elif not config.has(field):
 			refusals.append(
 				"config field %s is missing from the file: --force takes it from %s"
 				% [field, Match.MOVEMENT_DATA_PATH],

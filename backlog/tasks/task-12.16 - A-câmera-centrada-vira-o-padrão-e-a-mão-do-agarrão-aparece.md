@@ -1,10 +1,10 @@
 ---
 id: TASK-12.16
 title: A câmera centrada vira o padrão
-status: Ready
+status: In Progress
 assignee: []
 created_date: '2026-11-18 17:46'
-updated_date: '2026-12-05 16:59'
+updated_date: '2026-12-05 17:00'
 labels: []
 dependencies: []
 parent_task_id: TASK-12

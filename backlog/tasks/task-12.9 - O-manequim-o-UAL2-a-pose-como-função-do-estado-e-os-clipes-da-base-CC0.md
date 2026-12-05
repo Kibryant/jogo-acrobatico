@@ -4,6 +4,7 @@ title: 'O manequim: o UAL2, a pose como função do estado e os clipes da base C
 status: To Refine
 assignee: []
 created_date: '2026-10-27 22:02'
+updated_date: '2026-12-05 16:59'
 labels:
   - jogo
 milestone: m-2
@@ -17,10 +18,11 @@ ordinal: 36000
 
 <!-- SECTION:DESCRIPTION:BEGIN -->
 ### Por quê
-A leitura da troca precisa da pose, o canal que a cápsula menos dá (F-063 §3; DEC-0031). Com as regras do duelo jogáveis e julgadas, o manequim CC0 do UAL2 entra pelo pipeline da DEC-0030: glTF, 1,8 m pela escala de import, um rig, uma Animation Library, a pose como função do estado, com os clipes da base CC0 para o movimento e os golpes que existirem lá (escolha do Arthur na rodada 2 do desenho do duelo, F-174 §2; DEC-0050).
+A leitura da troca precisa da pose, o canal que a cápsula menos dá (F-063 §3; DEC-0031). Com as regras do duelo jogáveis e julgadas, o manequim CC0 do UAL2 entra pelo pipeline da DEC-0030: glTF, 1,8 m pela escala de import, um rig, uma Animation Library, a pose como função do estado, com os clipes da base CC0 para o movimento e os golpes que existirem lá (escolha do Arthur na rodada 2 do desenho do duelo, F-174 §2; DEC-0050). A mão do agarrão, que some atrás do corpo com a câmera centrada, esperou o manequim: o Arthur quer ver se a pose resolve antes de decidir (F-220; F-222).
 
 ### Perguntas em aberto
 - Quais clipes da base cobrem o kit de hoje (correr, pular, cair, parede, dash, leve, carregado, guarda) e quais faltam, para a lista da TASK-12.10.
+- Se a pose não mostrar o agarrão com a câmera centrada, qual detalhe resolve? A mão desenhada por cima de tudo fica como opção, com o custo de atravessar parede (vitrine "A mão do agarrão"; F-222).
 
 ### Escolhas a confirmar
 Nenhuma além da escolhida: o manequim entra depois das regras, antes dos amigos.
@@ -41,6 +43,7 @@ Nenhuma além da escolhida: o manequim entra depois das regras, antes dos amigos
 - [ ] #4 Quando um clipe de golpe toca, a preparação, o ativo e a recuperação são reajustados fase a fase pelos ticks do núcleo, e a marca do ativo do clipe cai dentro dos ticks ativos (DEC-0030 §4).
 - [ ] #5 Quando 16 manequins ficam na arena, a medição de fps fica acima de 60 em 1080p na RX 550, com o MSAA 2x, a sombra e o contorno (DEC-0002; DEC-0030 §6).
 - [ ] #6 Quando o Arthur joga contra o boneco com o manequim, ele diz se lê melhor o leve, o carregado e a quebra do que com a cápsula (F-063 §3).
+- [ ] #7 Quando a quebra sai com a câmera centrada, o Arthur vê o agarrão sair e pegar pela pose do manequim (F-220; F-222).
 <!-- AC:END -->
 
 ## Definition of Done

@@ -1,7 +1,7 @@
 ---
 id: TASK-12.5
 title: 'A matriz de posição: o golpe que desce, a parede e o gancho sem mãos'
-status: Ready
+status: In Progress
 assignee: []
 created_date: '2026-10-27 22:02'
 updated_date: '2026-12-07 11:22'

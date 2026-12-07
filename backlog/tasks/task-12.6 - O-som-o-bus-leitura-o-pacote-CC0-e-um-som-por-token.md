@@ -1,9 +1,10 @@
 ---
 id: TASK-12.6
 title: 'O som: o bus leitura, o pacote CC0 e um som por token'
-status: To Refine
+status: Ready
 assignee: []
 created_date: '2026-10-27 22:02'
+updated_date: '2026-12-07 11:22'
 labels:
   - jogo
 milestone: m-2
@@ -20,10 +21,10 @@ ordinal: 33000
 Os três canais só valem com os três (DEC-0031 §1), e o som nunca entrou no jogo porque só entra áudio com licença livre (DEC-0029; Q-32). O Arthur escolheu que ele entra na fase 2, com um pacote CC0 pequeno e um som por token (F-172 §2; DEC-0050; `visual-e-audio.md`, "O som entra na fase 2").
 
 ### Perguntas em aberto
-- Qual pacote CC0: o implementer lista dois ou três candidatos conferidos na origem (DEC-0029 §2), e o Arthur escolhe antes de o pack entrar.
+Nenhuma: o Arthur escolheu o pacote (F-224).
 
 ### Escolhas a confirmar
-- O pacote, pela lista acima.
+Confirmada pelo Arthur (F-224): as espadas e os choques do StarNinjas ("20 Sword Sound Effects", OpenGameArt) com a Kenney (Impact Sounds e RPG Audio), todos CC0, com a licença conferida na origem em 05/12/2026 (F-225). Juntos cobrem 9 dos 10 sons; o som longo do carregado sai de um som do StarNinjas com o tom subindo, o que o CC0 permite. Os zips do StarNinjas não trazem arquivo de licença, e o pacote ganha um ao lado (DEC-0029).
 
 ### Fora do escopo
 - Música e ambiente. O som das manobras do movimento (pulo duplo, dash, parede, gancho), que entra junto só se o mesmo pacote tiver sons que sirvam; senão, outra filha.

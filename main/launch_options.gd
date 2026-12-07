@@ -15,10 +15,11 @@
 # --dummy=off leaves it out, --dummy=guard_break makes it throw only guard breaks, to train the
 # tech (TASK-12.4; partida.md, "A mistura do boneco"; F-212), and --dummy=block makes it hold its
 # guard and never attack, to train the guard break against a guard (F-213).
-# Sozinho plays with the camera over the right shoulder (DEC-0045); --camera=center plays it with
-# the centered camera, no shoulder and 0,6 m higher, and the aim that rises with it (movimento.md,
-# "Câmera": "Subida"; TASK-12.15; F-219). Only Sozinho's own play takes --camera: the server and
-# the clients need the same aim, and --watch plays the one its file was recorded with.
+# Every mode plays with the centered camera, no shoulder and 0,6 m higher, and the aim that rises
+# with it (movimento.md, "Câmera"; DEC-0059); --camera=shoulder plays Sozinho with the camera over
+# the right shoulder instead, to compare (TASK-12.16; F-222), and --camera=center, the experiment's
+# option (TASK-12.15), still gives the default. Only Sozinho's own play takes --camera: the server
+# and the clients need the same aim, and --watch plays the one its file was recorded with.
 # When netfox's network simulator connects the game (SimulatorLink), the address is its own: an
 # address in the arguments that differs is refused, and so is Sozinho, which has no network.
 # An argument this build does not know, or one that does not fit the mode, is an error: a typo
@@ -83,8 +84,8 @@ const DUMMY_OFF := "off"
 const DUMMY_GUARD_BREAK := "guard_break"
 const DUMMY_BLOCK := "block"
 const DUMMY_VALUES: Array[String] = [DUMMY_ON, DUMMY_OFF, DUMMY_GUARD_BREAK, DUMMY_BLOCK]
-## The values of --camera: over the right shoulder, the default (DEC-0045), or centered, with no
-## shoulder and 0,6 m higher (movimento.md, "Câmera": "Subida"; TASK-12.15).
+## The values of --camera: centered, with no shoulder and 0,6 m higher, the default (DEC-0059), or
+## over the right shoulder, Sozinho's option to compare (TASK-12.16; F-222).
 const CAMERA_SHOULDER := "shoulder"
 const CAMERA_CENTER := "center"
 const CAMERA_VALUES: Array[String] = [CAMERA_SHOULDER, CAMERA_CENTER]
@@ -128,9 +129,10 @@ var dummy_only_guard_breaks := false
 ## With --dummy=block, the dummy holds its guard on every tick and never attacks, feints or techs,
 ## to train the guard break against a guard (partida.md, "A mistura do boneco"; F-213).
 var dummy_holds_guard := false
-## With --camera=center, Sozinho's own play has the centered camera and the aim that rises with it
-## (TASK-12.15); without it, or with --camera=shoulder, the camera over the right shoulder.
-var camera_centered := false
+## With --camera=shoulder, Sozinho's own play has the camera over the right shoulder and the aim
+## beside the body with it (TASK-12.16; F-222); without it, or with --camera=center, the centered
+## camera, the default (DEC-0059).
+var camera_on_shoulder := false
 ## netfox's network simulator, when it connects the game; null otherwise.
 var simulator: SimulatorLink
 ## One line per problem with the arguments; the game opens only when there is none.
@@ -310,10 +312,10 @@ func _read_dummy(given: Dictionary[String, String]) -> void:
 		dummy_holds_guard = value == DUMMY_BLOCK
 
 
-# The camera of Sozinho's own play (TASK-12.15; F-219): over the right shoulder unless
-# --camera=center. The server recomputes every aim and swing from the point O of its own data, so
-# a client with another camera would aim from another point than the server's (rede.md §4), and
-# --watch plays the aim of its file's header: both refuse it, whatever its value.
+# The camera of Sozinho's own play (TASK-12.16; F-222): centered unless --camera=shoulder. The
+# server recomputes every aim and swing from the point O of its own data, so a client with another
+# camera would aim from another point than the server's (rede.md §4), and --watch plays the aim of
+# its file's header: both refuse it, whatever its value.
 func _read_camera(given: Dictionary[String, String]) -> void:
 	if not given.has(CAMERA):
 		return
@@ -326,7 +328,7 @@ func _read_camera(given: Dictionary[String, String]) -> void:
 			+ " and --watch plays the one its file was recorded with"
 		)
 	else:
-		camera_centered = value == CAMERA_CENTER
+		camera_on_shoulder = value == CAMERA_SHOULDER
 
 
 # HOST or HOST:PORT. An IPv6 address, with its own colons, is not read here.

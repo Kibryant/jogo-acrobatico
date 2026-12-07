@@ -6,11 +6,16 @@
 # sign, which has no impossible value (0 is the shoulder, negative the left one) and must equal
 # the shoulder of camera_v0.tres (movimento.md, "Gancho": "De onde sai a mira"; "Câmera":
 # "Ombro"; DEC-0045 §2). Each case changes one field of a copy of movement_v0.tres, the design
-# numbers, as test/data/movement_data_ticks_test.gd does.
+# numbers, as test/data/movement_data_ticks_test.gd does. TASK-12.16 makes the centered camera
+# the default (DEC-0059; F-222): the v0 pair has no side and a rise of 0,6 m, and the side of
+# 0,8 m lives in the shoulder pair, movement_shoulder.tres and camera_shoulder.tres; each copy is
+# checked against the camera of its own pair.
 extends GdUnitTestSuite
 
 const MOVEMENT_V0 := "res://data/movement_v0.tres"
 const CAMERA_V0 := "res://data/camera_v0.tres"
+const MOVEMENT_SHOULDER := "res://data/movement_shoulder.tres"
+const CAMERA_SHOULDER := "res://data/camera_shoulder.tres"
 const HAIR := 1e-9 # floating-point slack, not a design number
 
 # movimento.md, "Gancho".
@@ -23,6 +28,8 @@ const GRAPPLE_BLOCK_PCT := 50.0 # "Trava": below 50 % of the pull
 const GRAPPLE_COOLDOWN_MS := 6000 # "Recarga": 6 s
 const AIM_HEIGHT_M := 1.6 # "De onde sai a mira": 1,6 m above the feet, the camera's pivot
 const AIM_SIDE_M := 0.8 # "De onde sai a mira": 0,8 m to the right of the yaw, the camera's shoulder
+const CENTER_AIM_SIDE_M := 0.0 # "De onde sai a mira": on the body's axis in the centered camera
+const CENTER_AIM_RISE_M := 0.6 # "Câmera": "Subida": 0,6 m in the centered camera, the default
 
 # The eight numbers of the grapple with an impossible value (the aim's side has none, so it is
 # not here), each with one value that cannot be, chosen so that each is
@@ -70,9 +77,19 @@ func _v0_copy_with(field: String, value: Variant) -> MovementData:
 
 
 func _load_camera_v0() -> CameraData:
-	var resource: Resource = load(CAMERA_V0)
-	assert(resource is CameraData, "%s must load as a CameraData (TASK-9, part 1)" % CAMERA_V0)
+	return _load_camera(CAMERA_V0)
+
+
+func _load_camera(path: String) -> CameraData:
+	var resource: Resource = load(path)
+	assert(resource is CameraData, "%s must load as a CameraData (TASK-9, part 1)" % path)
 	return resource as CameraData
+
+
+func _load_movement(path: String) -> MovementData:
+	var resource: Resource = load(path)
+	assert(resource is MovementData, "%s must load as a MovementData" % path)
+	return resource as MovementData
 
 
 # Exactly one message (one per impossible number, TASK-9 plan, part 1), and it names the field,
@@ -108,21 +125,30 @@ func test_movement_v0_holds_the_grapple_numbers_of_movimento_md() -> void:
 	assert_float(data.grapple_block_pct).is_equal_approx(GRAPPLE_BLOCK_PCT, HAIR)
 	assert_int(data.grapple_cooldown_ms).is_equal(GRAPPLE_COOLDOWN_MS)
 	assert_float(data.aim_height_m).is_equal_approx(AIM_HEIGHT_M, HAIR)
-	assert_float(data.aim_side_m).is_equal_approx(AIM_SIDE_M, HAIR)
+	assert_float(data.aim_side_m).is_equal_approx(CENTER_AIM_SIDE_M, HAIR)
+	assert_float(_load_movement(MOVEMENT_SHOULDER).aim_side_m).is_equal_approx(AIM_SIDE_M, HAIR)
 
 
 # None: the design numbers pass the data check, and so does the copy every case starts from.
 func test_movement_v0_and_its_copy_pass_the_data_check() -> void:
 	_assert_passes(_load_v0(), "movement_v0.tres has impossible numbers")
 	_assert_passes(_v0_copy(), "the copy of movement_v0.tres has impossible numbers")
+	_assert_passes(
+		_load_movement(MOVEMENT_SHOULDER),
+		"movement_shoulder.tres has impossible numbers",
+	)
 
 
 # DEC-0044, choice 2: the aim leaves the shoulder at the camera's pivot height. The number lives
 # in two files, and this test catches the day they differ (movimento.md, "Gancho": "De onde sai a
 # mira"; "Câmera": "Altura do pivô").
-func test_the_aim_height_equals_the_camera_pivot_of_camera_v0() -> void:
-	var movement := _load_v0()
-	var camera := _load_camera_v0()
+func test_the_aim_height_equals_the_camera_pivot_of_its_pair(
+	movement_path: String,
+	camera_path: String,
+	_test_parameters := [[MOVEMENT_V0, CAMERA_V0], [MOVEMENT_SHOULDER, CAMERA_SHOULDER]],
+) -> void:
+	var movement := _load_movement(movement_path)
+	var camera := _load_camera(camera_path)
 	var message := "aim_height_m is %s, the camera's pivot_height_m is %s: they must be equal" % [
 		movement.aim_height_m,
 		camera.pivot_height_m,
@@ -137,9 +163,17 @@ func test_the_aim_height_equals_the_camera_pivot_of_camera_v0() -> void:
 # DEC-0045 §2: the aim's side is a copy of the camera's shoulder, sign included, so O sits on
 # the line of the screen's centre. Two files, one number: this test catches the day they differ
 # (movimento.md, "Gancho": "De onde sai a mira"; "Câmera": "Ombro").
-func test_the_aim_side_equals_the_camera_shoulder_of_camera_v0() -> void:
-	var movement := _load_v0()
-	var camera := _load_camera_v0()
+func test_the_aim_side_equals_the_camera_shoulder_of_its_pair(
+	movement_path: String,
+	camera_path: String,
+	side_m: float,
+	_test_parameters := [
+		[MOVEMENT_V0, CAMERA_V0, CENTER_AIM_SIDE_M],
+		[MOVEMENT_SHOULDER, CAMERA_SHOULDER, AIM_SIDE_M],
+	],
+) -> void:
+	var movement := _load_movement(movement_path)
+	var camera := _load_camera(camera_path)
 	var message := "aim_side_m is %s, the camera's shoulder_m is %s: they must be equal" % [
 		movement.aim_side_m,
 		camera.shoulder_m,
@@ -148,7 +182,7 @@ func test_the_aim_side_equals_the_camera_shoulder_of_camera_v0() -> void:
 		camera.shoulder_m,
 		HAIR,
 	)
-	assert_float(camera.shoulder_m).is_equal_approx(AIM_SIDE_M, HAIR)
+	assert_float(camera.shoulder_m).is_equal_approx(side_m, HAIR)
 
 
 # The aim's side has no impossible value: 0 is the shoulder itself and a negative value the left
@@ -161,15 +195,19 @@ func test_an_aim_side_of_zero_or_negative_is_allowed(
 	_assert_passes(data, "an aim side of %.2f must pass" % side_m)
 
 
-# TASK-12.15: the aim's rise, the camera's copied, is 0 in movement_v0.tres, as in camera_v0.tres,
-# and has no impossible value, like the side: up, none or down (movimento.md, "Câmera": "Subida":
-# Claude's v0 reading, DEC-0017).
-func test_the_aim_rise_is_0_in_the_v0_pair_and_any_rise_is_allowed(
+# TASK-12.15: the aim's rise, the camera's copied, has no impossible value, like the side: up, none
+# or down (movimento.md, "Câmera": "Subida": Claude's v0 reading, DEC-0017). Since TASK-12.16 it is
+# 0,6 m in the v0 pair, the centered camera (DEC-0059), and 0 in the shoulder pair, each equal to
+# its camera's.
+func test_the_aim_rise_copies_the_cameras_in_each_pair_and_any_rise_is_allowed(
 	rise_m: float,
 	_test_parameters := [[0.0], [0.6], [-0.6], [-0.01], [3.0]],
 ) -> void:
-	assert_float(_load_v0().aim_rise_m).is_equal(0.0)
+	assert_float(_load_v0().aim_rise_m).is_equal(CENTER_AIM_RISE_M)
 	assert_float(_load_v0().aim_rise_m).is_equal(_load_camera_v0().rise_m)
+	var shoulder := _load_movement(MOVEMENT_SHOULDER)
+	assert_float(shoulder.aim_rise_m).is_equal(0.0)
+	assert_float(shoulder.aim_rise_m).is_equal(_load_camera(CAMERA_SHOULDER).rise_m)
 	var data := _v0_copy_with("aim_rise_m", rise_m)
 	_assert_passes(data, "an aim rise of %.2f must pass" % rise_m)
 

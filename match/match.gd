@@ -38,9 +38,10 @@ var combat: CombatConfig
 ## every tick of every loop, before any fighter simulates it (DEC-0051 §1).
 var photo := TickPhoto.new()
 ## The camera numbers in the units of the paper. Set before the match enters the tree, they replace
-## camera_v0.tres, as movement_data replaces movement_v0.tres: Sozinho's centered camera
-## (--camera=center) and a replay's camera, made from the aim of its header, come in this way
-## (TASK-12.15). Left null, the match loads camera_v0.tres.
+## camera_v0.tres, as movement_data replaces movement_v0.tres: Sozinho's camera over the shoulder
+## (--camera=shoulder; TASK-12.16) and a replay's camera, made from the aim of its header
+## (TASK-12.15), come in this way. Left null, the match loads camera_v0.tres, the centered camera
+## (DEC-0059).
 var camera_data: CameraData
 ## The combat tokens the screen reads, by the state on screen (visual-e-audio.md, "Os três canais
 ## por estado"; TASK-12.2): the sword, the cues and the HUD; never the simulation.

@@ -106,7 +106,7 @@ func _sword_camera(direction: float) -> float:
 
 # A fresh match with the grabber, fighter 0, and the other, fighter 1, looking back at it.
 func _duel(tickrate := 60) -> void:
-	played = GrabMatch.new(Tape.movement_v0(tickrate), Tape.combat_v0(tickrate))
+	played = GrabMatch.new(Tape.movement_shoulder(tickrate), Tape.combat_v0(tickrate))
 	played.add_fighter(Vector3.ZERO, _hand_camera(HAND_ALONG))
 	played.add_fighter(IN_FRONT, BACK_AT_THE_GRABBER)
 
@@ -191,7 +191,7 @@ func _assert_the_grab_happened(contact: int) -> void:
 # None: a replay with no guard break prints "Quebra: nenhum clique" and "Agarrado: nenhuma vez" in
 # every fighter's block.
 func test_a_replay_with_no_guard_break_says_no_click_and_never_grabbed() -> void:
-	var tape := Tape.new(Tape.movement_v0(), Tape.combat_v0())
+	var tape := Tape.new(Tape.movement_shoulder(), Tape.combat_v0())
 	for fighter: int in 2:
 		var walker := Puppet.new(tape, fighter, Vector3(4.0 * fighter, 0.0, 0.0))
 		walker.rest(60)
@@ -208,7 +208,7 @@ func test_a_replay_with_no_guard_break_says_no_click_and_never_grabbed() -> void
 # One: a guard break alone in the arena opens with its phases in ticks and ms, is one click that
 # fired at once, and one swing of its own move that missed.
 func test_a_guard_break_alone_opens_with_its_phases_and_is_a_miss() -> void:
-	played = GrabMatch.new(Tape.movement_v0(), Tape.combat_v0())
+	played = GrabMatch.new(Tape.movement_shoulder(), Tape.combat_v0())
 	played.add_fighter()
 	played.press(0, F, GUARD_BREAK)
 	played.run(F + BREAK_OVER + 10)
@@ -237,7 +237,7 @@ func test_a_guard_break_alone_opens_with_its_phases_and_is_a_miss() -> void:
 func test_at_30_ticks_the_guard_breaks_phases_round_to_the_tick() -> void:
 	assert_int(Ticks.from_ms(350, 30)).is_equal(11)
 	assert_int(Ticks.from_ms(350, 60)).is_equal(21)
-	played = GrabMatch.new(Tape.movement_v0(30), Tape.combat_v0(30))
+	played = GrabMatch.new(Tape.movement_shoulder(30), Tape.combat_v0(30))
 	played.add_fighter()
 	played.press(0, F, GUARD_BREAK)
 	played.run(60)

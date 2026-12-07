@@ -6,7 +6,7 @@ title: >-
 status: Done
 assignee: []
 created_date: '2026-10-27 16:22'
-updated_date: '2026-11-17 14:53'
+updated_date: '2026-11-18 18:26'
 labels:
   - base
 dependencies: []
@@ -47,7 +47,7 @@ Nenhuma: é ferramenta de leitura, sem regra de jogo. O critério 5 foi somado p
 <!-- DOD:BEGIN -->
 - [x] #1 Critérios de aceite verificados
 - [x] #2 Teste automatizado para toda regra do núcleo (core/)
-- [ ] #3 Diário da sessão escrito e glossário atualizado
+- [x] #3 Diário da sessão escrito e glossário atualizado
 - [x] #4 Mudanças registradas em docs/mudancas.md
 <!-- DOD:END -->
 

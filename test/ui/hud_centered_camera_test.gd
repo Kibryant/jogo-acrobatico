@@ -1,8 +1,9 @@
 # Criteria 1 and 2 of TASK-12.15, the screen's half: in a match given the centered camera,
-# camera_center.tres, and the movement numbers whose point O rises with it, movement_center.tres
-# (movimento.md, "Câmera": "Subida"), the reticle's ray leaves the displayed body's O, on its axis
-# 2,2 m above the feet, and with the camera free the ring sits at the screen's centre, on the point
-# the ray finds, with its dot (visual-e-audio.md, "O gancho na tela"). The geometry is
+# camera_v0.tres, and the movement numbers whose point O rises with it, movement_v0.tres, the
+# default pair since TASK-12.16 (camera_center.tres and movement_center.tres before; DEC-0059;
+# F-222; movimento.md, "Câmera": "Subida"), the reticle's ray leaves the displayed body's O, on
+# its axis 2,2 m above the feet, and with the camera free the ring sits at the screen's centre, on
+# the point the ray finds, with its dot (visual-e-audio.md, "O gancho na tela"). The geometry is
 # test/ui/hud_test.gd's: a wall of the test's own in the arena's empty south-east. The tests run
 # headless, as the gate does, and drive the HUD by hand with the tick they choose.
 extends GdUnitTestSuite
@@ -11,8 +12,8 @@ const NetfoxTicks := preload("res://test/support/netfox_ticks.gd")
 const MATCH_SCENE := preload("res://match/match.tscn")
 const AimAt := preload("res://test/support/aim_at.gd")
 
-const CAMERA_CENTER := "res://data/camera_center.tres"
-const MOVEMENT_CENTER := "res://data/movement_center.tres"
+const CAMERA_CENTER := "res://data/camera_v0.tres" # centered, the default since TASK-12.16
+const MOVEMENT_CENTER := "res://data/movement_v0.tres" # centered, the default since TASK-12.16
 ## Any tick far from the start of netfox's clock.
 const SPENT_AT := 5000
 # movimento.md, "Câmera": "Subida": the centered camera's O, 2,2 m above the feet, on the axis.

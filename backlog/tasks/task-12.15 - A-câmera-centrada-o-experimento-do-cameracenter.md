@@ -4,7 +4,7 @@ title: 'A câmera centrada: o experimento do --camera=center'
 status: Done
 assignee: []
 created_date: '2026-11-18 15:52'
-updated_date: '2026-11-18 17:46'
+updated_date: '2026-11-18 18:26'
 labels: []
 dependencies: []
 parent_task_id: TASK-12
@@ -52,7 +52,7 @@ Confirmadas pelo Arthur em 18/11/2026, na aprovação do plano (F-219):
 <!-- DOD:BEGIN -->
 - [x] #1 Critérios de aceite verificados
 - [x] #2 Teste automatizado para toda regra do núcleo (core/)
-- [ ] #3 Diário da sessão escrito e glossário atualizado
+- [x] #3 Diário da sessão escrito e glossário atualizado
 - [x] #4 Mudanças registradas em docs/mudancas.md
 <!-- DOD:END -->
 

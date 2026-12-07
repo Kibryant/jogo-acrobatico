@@ -14,6 +14,7 @@ extends GdUnitTestSuite
 const NetfoxTicks := preload("res://test/support/netfox_ticks.gd")
 const MATCH_SCENE := preload("res://match/match.tscn")
 const AimAt := preload("res://test/support/aim_at.gd")
+const ShoulderNumbers := preload("res://test/support/shoulder_numbers.gd")
 
 ## px at the 1920 x 1080 base: the full bar (visual-e-audio.md, "O HUD"; TASK-10.2).
 const FULL_BAR := Vector2(300, 12)
@@ -46,6 +47,10 @@ func before_test() -> void:
 	var node := MATCH_SCENE.instantiate()
 	assert(node is Match, "match.tscn must have a Match at its root")
 	_match = auto_free(node)
+	# The shoulder's numbers, which the cases of the ring pushed by a wall and of the corner are
+	# built on: the default until TASK-12.16 (F-222). The centered default has its own suite
+	# (test/ui/hud_centered_camera_test.gd).
+	ShoulderNumbers.give(_match)
 	add_child(_match)
 	# No tick runs here: the tests set the state by hand and pick the tick.
 	_fighter = _match.spawn_fighter(0, multiplayer.get_unique_id())

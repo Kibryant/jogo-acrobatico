@@ -1,6 +1,7 @@
 # Criterion 5 of TASK-12.15, the data part (F-219 §1: "Os dados"): the centered camera is two
-# files, data/camera_center.tres and data/movement_center.tres, each equal to its v0 except the
-# numbers of the aim: the shoulder, 0, and the rise, 0,6 m (movimento.md, "Câmera": "Ombro" and
+# files, data/camera_center.tres and data/movement_center.tres until TASK-12.16 and the v0 pair
+# since (below), each equal to its shoulder twin except the numbers of the aim: the shoulder, 0,
+# and the rise, 0,6 m (movimento.md, "Câmera": "Ombro" and
 # "Subida": "A câmera centrada [...] tem ombro 0 e subida 0,6 m, com o pivô a 2,2 m dos pés";
 # glossario.md, "Ombro da câmera" and "Subida da câmera"). The movement's aim_side_m and
 # aim_rise_m are the copies of the camera's shoulder_m and rise_m, in the centered pair and in
@@ -8,12 +9,16 @@
 # check. The fields are compared by reflection over each script's stored variables, so a number
 # added later is covered. The new names are read by name, so the suite loads before they exist and
 # fails on what is missing, one assertion at a time.
+# TASK-12.16 makes the centered camera the default (DEC-0059; F-222): its numbers move into the v0
+# pair, camera_v0.tres and movement_v0.tres, and the shoulder's into camera_shoulder.tres and
+# movement_shoulder.tres, Sozinho's --camera=shoulder. Every number stays asserted, in the file
+# that now holds it: the centered numbers on the v0 pair, the shoulder's on the shoulder pair.
 extends GdUnitTestSuite
 
 const CAMERA_V0 := "res://data/camera_v0.tres"
-const CAMERA_CENTER := "res://data/camera_center.tres"
+const CAMERA_SHOULDER := "res://data/camera_shoulder.tres"
 const MOVEMENT_V0 := "res://data/movement_v0.tres"
-const MOVEMENT_CENTER := "res://data/movement_center.tres"
+const MOVEMENT_SHOULDER := "res://data/movement_shoulder.tres"
 const HAIR := 1e-9 # floating-point slack, not a design number
 
 # The names the plan fixes (F-219 §1; glossario.md, "Ombro da câmera" and "Subida da câmera").
@@ -25,8 +30,8 @@ const CAMERA_DIFFERS: Array[String] = [SHOULDER, RISE]
 const MOVEMENT_DIFFERS: Array[String] = [AIM_SIDE, AIM_RISE]
 
 # movimento.md, "Câmera".
-const V0_SHOULDER_M := 0.8 # "Ombro": 0,8 m to the right
-const V0_RISE_M := 0.0 # "Subida": "0 no padrão"
+const SHOULDER_M := 0.8 # "Ombro": 0,8 m to the right, in the camera over the shoulder
+const SHOULDER_RISE_M := 0.0 # "Subida": none in the camera over the shoulder
 const CENTER_SHOULDER_M := 0.0 # "Subida": "A câmera centrada [...] tem ombro 0"
 const CENTER_RISE_M := 0.6 # "Subida": "0,6 na câmera centrada"
 const PIVOT_HEIGHT_M := 1.6 # "Altura do pivô"
@@ -127,39 +132,42 @@ func test_the_reflection_finds_the_stored_numbers_of_both_scripts() -> void:
 	assert_bool(movement.has("resource_path")).is_false()
 
 
-# The v0 pair still holds: no rise in the camera nor in the movement, the copy equal to the
-# camera's, beside the shoulder of 0,8 m ("Subida": "0 no padrão").
-func test_the_v0_camera_and_movement_have_no_rise_and_the_copy_equals_the_cameras() -> void:
-	var camera := _camera(CAMERA_V0)
-	var movement := _movement(MOVEMENT_V0)
+# The shoulder pair keeps the numbers the v0 pair had before TASK-12.16: no rise in the camera nor
+# in the movement, the copy equal to the camera's, beside the shoulder of 0,8 m (F-222).
+func test_the_shoulder_camera_and_movement_have_no_rise_and_the_copy_equals_the_cameras() -> void:
+	var camera := _camera(CAMERA_SHOULDER)
+	var movement := _movement(MOVEMENT_SHOULDER)
+	if camera == null or movement == null:
+		return
 	var rise := _float_of(camera, RISE)
 	var aim_rise := _float_of(movement, AIM_RISE)
-	assert_float(rise).is_equal_approx(V0_RISE_M, HAIR)
-	assert_float(aim_rise).is_equal_approx(V0_RISE_M, HAIR)
+	assert_float(rise).is_equal_approx(SHOULDER_RISE_M, HAIR)
+	assert_float(aim_rise).is_equal_approx(SHOULDER_RISE_M, HAIR)
 	var copied := "aim_rise_m is %s, the camera's rise_m is %s: they must be equal" % [
 		aim_rise,
 		rise,
 	]
 	assert_float(aim_rise).override_failure_message(copied).is_equal(rise)
-	assert_float(camera.shoulder_m).is_equal_approx(V0_SHOULDER_M, HAIR)
+	assert_float(camera.shoulder_m).is_equal_approx(SHOULDER_M, HAIR)
 	assert_float(movement.aim_side_m).is_equal(camera.shoulder_m)
 	assert_array(camera.validate()).is_empty()
 	assert_array(movement.validate()).is_empty()
 
 
-# Criterion 5: camera_center.tres is camera_v0.tres except the shoulder and the rise: the
-# distance, the pivot, the field of view, the sensitivity and whatever comes later are the same.
-func test_camera_center_equals_camera_v0_except_the_shoulder_and_the_rise() -> void:
-	var center := _camera(CAMERA_CENTER)
-	if center == null:
+# Criterion 5: the two cameras differ only in the shoulder and the rise: the distance, the pivot,
+# the field of view, the sensitivity and whatever comes later are the same. Since TASK-12.16 the
+# centered one is camera_v0.tres and the other camera_shoulder.tres.
+func test_camera_shoulder_equals_camera_v0_except_the_shoulder_and_the_rise() -> void:
+	var shoulder := _camera(CAMERA_SHOULDER)
+	if shoulder == null:
 		return
-	_assert_equal_except(_camera(CAMERA_V0), center, CAMERA_DIFFERS)
+	_assert_equal_except(_camera(CAMERA_V0), shoulder, CAMERA_DIFFERS)
 
 
-# The centered camera's two numbers: no shoulder and a rise of 0,6 m, which puts the camera's
-# pivot 2,2 m above the feet.
-func test_camera_center_has_no_shoulder_and_a_rise_of_0_6_m() -> void:
-	var center := _camera(CAMERA_CENTER)
+# The centered camera's two numbers, the default since TASK-12.16: no shoulder and a rise of
+# 0,6 m, which puts the camera's pivot 2,2 m above the feet.
+func test_camera_v0_has_no_shoulder_and_a_rise_of_0_6_m() -> void:
+	var center := _camera(CAMERA_V0)
 	if center == null:
 		return
 	assert_float(center.shoulder_m).is_equal_approx(CENTER_SHOULDER_M, HAIR)
@@ -169,19 +177,20 @@ func test_camera_center_has_no_shoulder_and_a_rise_of_0_6_m() -> void:
 	assert_float(center.pivot_height_m + rise).is_equal_approx(CENTER_PIVOT_M, HAIR)
 
 
-# Criterion 5: movement_center.tres is movement_v0.tres except the aim's side and rise: every
-# other number of the movement, the grapple's reach and the aim's height included, is the same.
-func test_movement_center_equals_movement_v0_except_the_aim_side_and_the_aim_rise() -> void:
-	var center := _movement(MOVEMENT_CENTER)
-	if center == null:
+# Criterion 5: the two movements differ only in the aim's side and rise: every other number of the
+# movement, the grapple's reach and the aim's height included, is the same. Since TASK-12.16 the
+# centered one is movement_v0.tres and the other movement_shoulder.tres.
+func test_movement_shoulder_equals_movement_v0_except_the_aim_side_and_the_aim_rise() -> void:
+	var shoulder := _movement(MOVEMENT_SHOULDER)
+	if shoulder == null:
 		return
-	_assert_equal_except(_movement(MOVEMENT_V0), center, MOVEMENT_DIFFERS)
+	_assert_equal_except(_movement(MOVEMENT_V0), shoulder, MOVEMENT_DIFFERS)
 
 
-# The centered movement's two numbers: no side and a rise of 0,6 m, which puts the point O 2,2 m
-# above the feet with the body's shoulder still at 1,6 m.
-func test_movement_center_has_no_aim_side_and_an_aim_rise_of_0_6_m() -> void:
-	var center := _movement(MOVEMENT_CENTER)
+# The centered movement's two numbers, the default since TASK-12.16: no side and a rise of 0,6 m,
+# which puts the point O 2,2 m above the feet with the body's shoulder still at 1,6 m.
+func test_movement_v0_has_no_aim_side_and_an_aim_rise_of_0_6_m() -> void:
+	var center := _movement(MOVEMENT_V0)
 	if center == null:
 		return
 	assert_float(center.aim_side_m).is_equal_approx(CENTER_SHOULDER_M, HAIR)
@@ -194,8 +203,8 @@ func test_movement_center_has_no_aim_side_and_an_aim_rise_of_0_6_m() -> void:
 # Criterion 5: the centered movement's copies equal the centered camera's numbers, bit for bit:
 # the core's point O is the camera's (DEC-0045 §2).
 func test_the_centered_movement_copies_the_centered_cameras_shoulder_and_rise() -> void:
-	var camera := _camera(CAMERA_CENTER)
-	var movement := _movement(MOVEMENT_CENTER)
+	var camera := _camera(CAMERA_V0)
+	var movement := _movement(MOVEMENT_V0)
 	if camera == null or movement == null:
 		return
 	var side := "aim_side_m is %s, the camera's shoulder_m is %s: they must be equal" % [
@@ -213,30 +222,32 @@ func test_the_centered_movement_copies_the_centered_cameras_shoulder_and_rise() 
 	assert_float(movement.aim_height_m).is_equal(camera.pivot_height_m)
 
 
-# Criterion 5: both new files pass the data check.
-func test_both_centered_files_pass_the_data_check() -> void:
-	var camera := _camera(CAMERA_CENTER)
-	if camera != null:
-		var errors := camera.validate()
-		assert_array(errors).override_failure_message("%s: %s" % [CAMERA_CENTER, errors]).is_empty()
-	var movement := _movement(MOVEMENT_CENTER)
-	if movement != null:
-		var errors := movement.validate()
-		assert_array(errors).override_failure_message("%s: %s" % [MOVEMENT_CENTER, errors]) \
-				.is_empty()
+# Criterion 5: the files of both pairs pass the data check.
+func test_the_files_of_both_pairs_pass_the_data_check() -> void:
+	for path: String in [CAMERA_V0, CAMERA_SHOULDER]:
+		var camera := _camera(path)
+		if camera != null:
+			var errors := camera.validate()
+			assert_array(errors).override_failure_message("%s: %s" % [path, errors]).is_empty()
+	for path: String in [MOVEMENT_V0, MOVEMENT_SHOULDER]:
+		var movement := _movement(path)
+		if movement != null:
+			var errors := movement.validate()
+			assert_array(errors).override_failure_message("%s: %s" % [path, errors]).is_empty()
 
 
 # The data check takes the centered numbers set in code too: a shoulder of 0 with a rise of
-# 0,6 m on the camera, and a side of 0 with a rise of 0,6 m on the movement.
-func test_the_centered_numbers_set_on_a_copy_of_the_v0_pass_the_data_check() -> void:
-	var camera: Resource = _camera(CAMERA_V0).duplicate()
+# 0,6 m on the camera, and a side of 0 with a rise of 0,6 m on the movement, set on a copy of the
+# shoulder pair, which has neither.
+func test_the_centered_numbers_set_on_a_copy_of_the_shoulder_pair_pass_the_data_check() -> void:
+	var camera: Resource = _camera(CAMERA_SHOULDER).duplicate()
 	camera.set(SHOULDER, CENTER_SHOULDER_M)
 	camera.set(RISE, CENTER_RISE_M)
 	assert_float(_float_of(camera, RISE)).is_equal_approx(CENTER_RISE_M, HAIR)
 	assert_bool(camera is CameraData).is_true()
 	if camera is CameraData:
 		assert_array((camera as CameraData).validate()).is_empty()
-	var movement: Resource = _movement(MOVEMENT_V0).duplicate()
+	var movement: Resource = _movement(MOVEMENT_SHOULDER).duplicate()
 	movement.set(AIM_SIDE, CENTER_SHOULDER_M)
 	movement.set(AIM_RISE, CENTER_RISE_M)
 	assert_float(_float_of(movement, AIM_RISE)).is_equal_approx(CENTER_RISE_M, HAIR)

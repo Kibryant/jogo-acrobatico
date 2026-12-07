@@ -8,6 +8,7 @@
 extends GdUnitTestSuite
 
 const MOVEMENT_V0 := "res://data/movement_v0.tres"
+const MOVEMENT_SHOULDER := "res://data/movement_shoulder.tres"
 const HAIR := 1e-9 # floating-point slack, not a design number
 const HALF_TICK_IN_MS_TIMES_RATE := 500 # |ticks * 1000 - ms * rate| <= 500 is half a tick
 
@@ -168,7 +169,13 @@ func test_the_range_the_minimum_the_pull_the_release_and_the_aim_height_are_copi
 	assert_float(config.grapple_pull_speed).is_equal_approx(GRAPPLE_PULL_SPEED_MPS, HAIR)
 	assert_float(config.grapple_release_distance).is_equal_approx(GRAPPLE_RELEASE_DISTANCE_M, HAIR)
 	assert_float(config.aim_height).is_equal_approx(AIM_HEIGHT_M, HAIR)
-	assert_float(config.aim_side).is_equal_approx(AIM_SIDE_M, HAIR)
+	# Since TASK-12.16 movement_v0.tres is the centered camera's, with no side (DEC-0059), and the
+	# side of 0,8 m is movement_shoulder.tres's (F-222).
+	assert_float(config.aim_side).is_equal_approx(0.0, HAIR)
+	var shoulder: Resource = load(MOVEMENT_SHOULDER)
+	assert(shoulder is MovementData, "%s must load as a MovementData" % MOVEMENT_SHOULDER)
+	var over_the_shoulder := MovementConfig.create(shoulder as MovementData, tickrate)
+	assert_float(over_the_shoulder.aim_side).is_equal_approx(AIM_SIDE_M, HAIR)
 	assert_float(config.grapple_min_range).is_less(config.grapple_range)
 	assert_float(config.grapple_release_distance).is_less(config.grapple_range)
 

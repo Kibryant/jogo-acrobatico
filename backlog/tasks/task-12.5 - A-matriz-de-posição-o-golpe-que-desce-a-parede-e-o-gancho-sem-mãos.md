@@ -4,7 +4,7 @@ title: 'A matriz de posição: o golpe que desce, a parede e o gancho sem mãos'
 status: In Progress
 assignee: []
 created_date: '2026-10-27 22:02'
-updated_date: '2026-12-07 11:22'
+updated_date: '2026-12-07 13:00'
 labels:
   - jogo
 milestone: m-2
@@ -51,7 +51,7 @@ Confirmadas pelo Arthur, cada uma pela recomendação do Claude (F-223 §2):
 - [ ] #8 Quando o jogador dá o leve no ar, outro leve no ar só sai depois do próximo pulo: o pulo do chão ou a queda de uma beirada, o pulo duplo, o pulo da parede ou a soltura do gancho dão um golpe cada, e o aperto antes disso espera na vaga do buffer pelos 150 ms (DEC-0053).
 - [ ] #9 Quando o jogador pula da parede e aperta o leve, o golpe que desce sai no voo do pulo da parede; quando solta o gancho e aperta, sai no voo da soltura; e nenhum dos dois sai durante a corrida na parede nem durante a puxada (DEC-0053).
 - [ ] #10 Quando o jogador dá o golpe que desce, a espada e o rastro mostram a lâmina 45° abaixo da mão em cada fase, e a queda da parede e a soltura pelo golpe se veem no tick em que acontecem (F-139).
-- [ ] #11 Quando o corpo encosta numa parede com um golpe em curso, numa postura, no tranco ou preso no agarrão, a corrida não começa; ela começa quando as mãos se soltam, se o corpo ainda estiver encostado e com a velocidade de entrada (F-223).
+- [ ] #11 Quando o corpo encosta numa parede com um golpe em curso, numa postura, no tranco ou preso no agarrão, a corrida não começa; ela começa quando as mãos se soltam, se o corpo ainda estiver encostado e com a velocidade de entrada (F-223 para o golpe em curso; DEC-0061 para o resto).
 <!-- AC:END -->
 
 ## Definition of Done

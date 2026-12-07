@@ -1,6 +1,6 @@
 ---
-revisado_em: 2026-11-17
-fontes: [F-001, F-012, F-027, F-028, F-032, F-053, F-061, F-062, F-063, F-073, F-083, F-166, F-172, F-173, F-174, F-175, F-176, F-178, F-180, F-181, F-182, F-188, F-190, F-191, F-198, F-207, F-208, F-209, F-210]
+revisado_em: 2026-12-07
+fontes: [F-001, F-012, F-027, F-028, F-032, F-053, F-061, F-062, F-063, F-073, F-083, F-139, F-166, F-172, F-173, F-174, F-175, F-176, F-178, F-180, F-181, F-182, F-188, F-190, F-191, F-198, F-207, F-208, F-209, F-210, F-223]
 ---
 
 # Combate
@@ -137,7 +137,7 @@ A tecla é a da guarda, o botão direito: apertá-lo durante a preparação do c
 - **A tecla:** o botão direito do mouse, segurado, por posição física e remapeável (F-182 §2; DEC-0054; DEC-0031 §8).
 - **Segurar** a tecla levanta a guarda em 100 ms (6 ticks); soltar derruba na hora. A guarda alta bloqueia o leve e o carregado, não a quebra.
 - **A guarda pela frente** (DEC-0054): ela bloqueia o golpe de quem está a até 90° de onde o corpo olha, medido no plano do chão, do eixo de quem defende ao eixo de quem ataca. Além disso, pelas costas, o golpe pega como se não houvesse guarda. Com a guarda alta, o corpo olha para onde a câmera olha: virar a câmera vira a guarda.
-- **A guarda andando:** com a guarda alta, o corpo anda a até 3 m/s em qualquer direção (o "modo de guarda" que o `movimento.md`, "Chão", deixava para o combate); não há corrida com a guarda. Pular, dar o dash ou golpear derrubam a guarda: o comando sai e a guarda cai. Com o botão ainda apertado, ela sobe sozinha de novo, em 6 ticks, assim que o corpo está em pé no chão, sem golpe e sem tranco. No ar não há guarda. Leitura v0 do Claude (F-182, contexto).
+- **A guarda andando:** com a guarda alta, o corpo anda a até 3 m/s em qualquer direção (o "modo de guarda" que o `movimento.md`, "Chão", deixava para o combate); não há corrida com a guarda. Pular, dar o dash ou golpear derrubam a guarda: o comando sai e a guarda cai. Com o botão ainda apertado, ela sobe sozinha de novo, em 6 ticks, assim que o corpo está em pé no chão, sem golpe e sem tranco. No ar, na parede e na puxada não há guarda, nem com o cabo do gancho no ar ("A matriz no tick"; DEC-0061). Leitura v0 do Claude (F-182, contexto).
 - **Quando o bloqueio vale** (DEC-0051 §3): quem defende aplica o contato no tick seguinte, pela foto, e o bloqueio vale se a guarda estava alta, com os 6 ticks completos e o atacante na frente, no tick do contato. Leitura v0 do Claude.
 - **O custo:** 5 de stamina por leve bloqueado e 15 por carregado bloqueado, pagos no contato. O For Honor não cobra stamina de quem bloqueia; o Chivalry cobra um terço do dano (F-173 §1 C14). O v0 fica no meio: bloquear leve é sustentável, bloquear carregado cansa.
 - **Sem stamina** para o custo, a guarda cai no golpe: o golpe pega com o tranco cheio.
@@ -184,7 +184,7 @@ Como o golpe vai para onde a mira aponta. Com a câmera do ombro, a lâmina sai 
 
 Como as regras acima viram ticks. O que não estava no papel é leitura v0 do Claude (DEC-0017), salvo a tecla, escolha do Arthur (F-175 §2), e o leve rápido que não freia o corpo, decidido por ele jogando (F-180; DEC-0052).
 
-- **Quando o leve sai:** em pé no chão (o modo `GROUND`, fora da cabeça de outro lutador; `movimento.md`, "O corpo"), sem golpe em curso e com 8 de stamina, pagos no primeiro tick da preparação. Fora disso, o aperto espera na vaga do buffer pelos 150 ms (`movimento.md`, "Perdão" e "Stamina"). Num dash, o leve guardado sai no tick seguinte ao da saída do dash, e não nele: o combate decide antes do movimento, e é o movimento que termina o dash (DEC-0051 §2). A tecla é o botão esquerdo do mouse, remapeável (F-175 §2; DEC-0031 §8).
+- **Quando o leve sai:** em pé no chão (o modo `GROUND`, fora da cabeça de outro lutador; `movimento.md`, "O corpo"), sem golpe em curso e com 8 de stamina, pagos no primeiro tick da preparação. Desde a TASK-12.5, também no modo `AIR`, como o golpe que desce, um por impulso ("A matriz no tick"; DEC-0053; DEC-0061); na parede, na puxada e com o cabo do gancho no ar, não sai. Fora disso, o aperto espera na vaga do buffer pelos 150 ms (`movimento.md`, "Perdão" e "Stamina"). Num dash, o leve guardado sai no tick seguinte ao da saída do dash, e não nele: o combate decide antes do movimento, e é o movimento que termina o dash (DEC-0051 §2). A tecla é o botão esquerdo do mouse, remapeável (F-175 §2; DEC-0031 §8).
 - **A vaga dividida:** uma vaga só para todo comando (DEC-0039). No mesmo tick, o pulo vence o dash, que vence o gancho, que vence o leve: qualquer tecla de movimento apertada junto com o leve leva a vaga.
 - **As fases:** a preparação de 15 ticks, o ativo de 6 e a recuperação de 12 (DEC-0052; eram 24, 6 e 15), um depois do outro, contados do tick em que cada fase começou. Nenhum input corta a sequência (DEC-0016).
 - **O corpo durante o golpe** (DEC-0052): o leve não freia o corpo. Em pé, valem as regras do chão: o corpo corre a até 7 m/s, acelera e para como sempre, e a preparação de 250 ms soma até 1,75 m de alcance. O andar devagar de 3 m/s fica para a guarda e para o carregado. Com o leve de 400 ms, o golpe andava a 3 m/s (F-175 §2). Nenhum comando sai da vaga durante o golpe: um pulo, um dash ou um gancho apertados nele esperam e saem no primeiro tick depois da recuperação, se ainda estiverem nos 150 ms. Saindo de uma beirada no meio do golpe, valem as regras do ar, e o golpe continua.
@@ -312,12 +312,92 @@ Cada lugar tem uma força e uma fraqueza (pilar 2), e a troca tem de ser legíve
 | Tranco e preso no agarrão | nada | nada (só o tech) | um acerto por janela ativa; a quebra não agarra quem está no ar | — |
 
 - **A regra das mãos** (proposta na Q-14): uma manobra que ocupa uma mão só deixa usar arma de uma mão. Na fase 2, com a espada longa, a puxada do gancho não ataca; mais tarde, a pistola cabe na puxada e a espada não.
-- **A quebra** só agarra quem está no chão: agarrar no ar não se lê.
+- **A quebra** só agarra quem está no chão: agarrar no ar não se lê. Um agarrão com o cabo do gancho ainda voando solta o cabo no primeiro tick em que o movimento roda a partir do tick em que ele prenderia, max(C + 1 + h, disparo + 6) ("A matriz no tick").
 - **O leve no ar** é comprometido como qualquer golpe: pousar durante o ativo ou a recuperação não o corta.
 - **Um golpe no ar por pulo** (DEC-0053; F-181): o leve no ar sai uma vez por pulo. Cada um destes dá um: o pulo do chão ou a queda de uma beirada, o pulo duplo, o pulo da parede e a soltura do gancho. Depois do golpe, o aperto espera na vaga até o próximo deles. Na física de hoje, um pulo dura 630 ms e o leve inteiro 550, então a regra é mais clareza do que freio: os "20 golpes no ar" que o Arthur temia não cabem num voo (F-180 §2).
 - **O golpe próprio do gancho**, à moda do Naraka, fica para os estilos de luta (Q-52; DEC-0053).
 - **O gancho não prende em gente** no v0 (a crítica ao Naraka, F-001; `movimento.md`, "Gancho").
 - As alternativas recusadas na rodada 2: o leve sai da parede também (uma lâmina correndo de lado numa parede é difícil de ler); ou tudo vale em todo lugar, sem matriz.
+- Os ticks da matriz estão em "A matriz no tick", logo abaixo (TASK-12.5; DEC-0061).
+
+### A matriz no tick (TASK-12.5)
+
+Como a matriz vira ticks, pelo caminho do leve, da guarda, do carregado e da quebra (DEC-0051; DEC-0055; DEC-0056; DEC-0058). O que não estava no papel é leitura v0 do Claude (DEC-0017), que o Arthur julga jogando. As três perguntas do plano são escolhas do Arthur, que seguiu as três recomendações: a parede espera o golpe, o `--dummy=lights` e a reescrita dos testes antigos a partir do papel (F-223 §2; DEC-0061). Abaixo, F é o tick do disparo, C o do contato e h a paradinha.
+
+- **Os nomes no código:**
+  - o golpe que desce é `air_light` (`FighterCommand.AIR_LIGHT`), que nenhuma tecla aperta: é o leve apertado no ar (glossário, "Golpe que desce");
+  - "no ar" é `Movement.is_airborne(mode)`: os modos `AIR`, `WALL_RUN` e `GRAPPLE` (glossário, "No ar");
+  - o estado ganha os carimbos `impulse_tick` e `air_light_tick` (DEC-0053, "Consequências"; glossário, "Impulso");
+  - o dado ganha `CombatData.air_light_tilt_deg`, 45 no `combat_v0.tres` (a linha "O leve no ar" da tabela da lâmina), e o `AttackConfig`, a inclinação `tilt`, 0 nos outros golpes.
+
+**O golpe que desce (critério 1).**
+- **Quando sai:** o leve apertado no modo `AIR` sai como `air_light`, sem golpe, tranco nem postura, com 8 de stamina e com o golpe do voo livre ("Um golpe por pulo", abaixo).
+  - Tempos, custo, dano, tranco e paradinha são os do leve: 15, 6 e 12 ticks, 8 de stamina, 12 de dano, 24 de tranco e 4 de paradinha ("O leve no ar": "o mesmo arco").
+  - Leituras v0 do Claude (DEC-0017): sai em cima da cabeça de outro lutador, que é ar (`movimento.md`, "O corpo"); não sai com o cabo do gancho no ar ("Na parede e na puxada, nada"); basta o modo `AIR` no tick, o que o movimento do tick anterior deixou (DEC-0051 §2).
+- **A geometria** (leitura v0 do Claude, DEC-0017):
+  - o pivô é o centro do anel, no eixo de quem bate, na altura da mão, 1,3 m acima dos pés, como em "O corte do carregado" (`Blade.cut_segment`);
+  - cada lâmina do arco desce 45° em volta do eixo horizontal que passa pelo pivô e corta a lâmina em ângulo reto. A mão (0,6 m) fica a ≈ 0,42 m do eixo e 0,42 m abaixo do pivô; a ponta (2,0 m), a ≈ 1,41 m do eixo e 1,41 m abaixo;
+  - no chão, o arco é o do leve, de −60° a +60°: a lâmina varre um cone.
+- **A fatia do tick k,** de 1 a 6: os ângulos do leve, de −60° + 20°·(k − 1) a −60° + 20°·k, com toda lâmina 45° abaixo do pivô.
+- **O toque:** a fatia toca o alvo quando a menor distância entre ela e o eixo da cápsula dele é de até 0,43 m. A conta é exata, pela do carregado ("O toque do carregado"): dentro dos ângulos da fatia, conta a lâmina que aponta para o alvo, no plano vertical dela; fora, a menor das duas das bordas. Com inclinação 0, é a conta do leve.
+- **O exemplo:** os pés de quem bate a 1,5 m do chão, e o alvo em pé no chão.
+  - Pega com o eixo do alvo de 0,75 a 1,84 m do eixo de quem bate (exatos 0,742 e 1,844), em qualquer ângulo do arco.
+  - Um alvo à frente a 1,4 m é tocado no 3º tick ativo, F + 17: a lâmina de 0° cruza o eixo dele a 1,40 m. Ele aplica o contato em F + 18, congela até F + 21 e volta a agir em F + 45. Quem bateu congela no ar de F + 19 a F + 22, sem cair, e fica livre em F + 37. O arco plano passaria 1,0 m acima da cabeça dele, a 1,35 m do topo do eixo da cápsula, fora dos 0,43 m do toque.
+  - Com os pés a 1,2 m, pega de 0,45 a 1,84 m (exato 0,442). Com os pés no chão, dos corpos encostados (0,70 m) a 1,55 m (exato 1,558; a conta toca desde 0, com 5,7 mm de sobra). Com os pés a 1,99 m ou mais acima dos do alvo (exato 1,994), não pega ninguém em pé.
+  - O leve do chão, plano, pega dos corpos encostados (0,70 m) a 2,43 m, com a mira no eixo do alvo e a câmera centrada, a padrão (a linha "Convergência"; DEC-0059).
+- **Pousar não corta** ("O leve no ar é comprometido"): o golpe que desce segue as fases e a inclinação até o fim, pousando em qualquer fase. A forma é a do disparo, como o leve do chão segue plano saindo de uma beirada ("O corpo durante o golpe"). O custo, leitura v0 do Claude (DEC-0017): pousado, o golpe inclinado pega dos corpos encostados (0,70 m) a 1,55 m, contra os 0,70 a 2,43 m do leve plano.
+- **O corpo:** controle no ar e gravidade, e nenhum comando sai da vaga (DEC-0052). A direção segue a câmera na preparação e fica fixa no último tick dela, só pelo yaw (DEC-0057 §2).
+
+**No ar, só o leve (critério 2).** O carregado, a quebra e o parry só saem em pé no chão; no ar, esperam na vaga pelos 150 ms e saem no primeiro tick em pé, se couberem neles ("Quando o carregado sai"; "Quando o parry sai"; "Quando a quebra sai"). A guarda não sobe no ar ("A guarda andando"). No mesmo tick, a vaga segue a ordem de sempre: o carregado apertado junto com o leve fica com a vaga, e o leve se perde (DEC-0058 §7).
+
+**No ar ninguém se defende (critério 3).**
+- Quem defende resolve o contato pelo próprio estado do fim de C (DEC-0055 §3). Com o modo no ar, o parry e o bloqueio não valem: o golpe pega, com o tranco e a paradinha desde C. Vale para a guarda do tick em que o corpo deixou o chão e, leitura v0 do Claude (DEC-0017), para o blockstun e a postura do parry levados para fora de uma beirada.
+- A armadura fica: a preparação do carregado levada para fora de uma beirada segue com armadura contra o leve ("A armadura do carregado"; DEC-0056 §3), porque ela é do golpe, não uma defesa. "O tranco começa" vale para todo golpe que daria tranco no chão sem defesa.
+- O corpo segue a trajetória, sem input e com a gravidade, e congela a paradinha onde está ("O tranco e o corpo"; "A paradinha no tick"). A quebra não agarra quem está no ar (DEC-0058 §3).
+- O dash que sai de uma beirada segue o dash, invulnerável do 3º ao 10º tick (a linha "Dash" da matriz; DEC-0041 §3; `movimento.md`, "Saindo da beirada"). Leitura v0 do Claude (DEC-0017).
+
+**Na parede e na puxada, nada (critério 4).**
+- Na corrida e na puxada, nenhum golpe, parry ou guarda sai: o leve só sai como golpe que desce, no modo `AIR`, e os outros, em pé no chão. O aperto feito em P ainda sai em P + 9 e some em P + 10 (DEC-0039).
+- Com o cabo do gancho no ar, voando ou puxando, nenhum golpe nem parry sai, também no chão: o aperto espera, como o dash e a guarda. Sem isso, o leve apertado nos 100 ms do voo do cabo ainda estaria no golpe quando a puxada começa. Leitura v0 do Claude (DEC-0017; `movimento.md`, "Tempo até prender").
+
+**A parede espera as mãos (critério 11; F-223; DEC-0061).**
+- Com um golpe em curso (a preparação, o ativo ou a recuperação), o corpo que encosta numa parede não começa a corrida: escolha do Arthur, pela recomendação do Claude (F-223 §2).
+- Numa postura (a do parry ou a finta), no tranco (o hitstun, o blockstun ou aparado) ou preso no agarrão, também não: leitura v0 do Claude (DEC-0017), pelo porquê logo abaixo.
+- A corrida começa no primeiro tick em que as mãos se soltam, se o corpo ainda encostar na parede com a velocidade de entrada (`movimento.md`, "Como entra").
+- Por quê: é a regra das mãos (DEC-0050). Sem ela, quem cai da parede no tranco começa outra corrida na quina ou no colisor seguinte, ainda no tranco e com o pulo duplo renovado. O "não" reabria decisões aceitas: o toque na parede cortar o golpe contraria a DEC-0016 e o leve comprometido, e o golpe seguir na parede é a lâmina correndo de lado, recusada na rodada 2 (F-174 §2).
+- O preço, no corredor de 2,8 m de centro a centro, ≈ 34 ticks de voo depois do pulo da parede em T ("Métricas de nível" do `movimento.md`): o leve apertado em T + 1 acaba em T + 34, quando o corpo chega, e a corrida entra ≈ 1 tick depois, na mesma altura; com acerto, tudo anda 4 ticks, sem queda a mais, porque o corpo congela. Apertado em T + 10, o corpo espera ≈ 9 ticks encostado e entra ≈ 1,3 m mais baixo.
+
+**O golpe derruba da parede e solta o gancho (critério 5).**
+- Quem está na corrida ou na puxada no fim de C leva o golpe sem defesa: o tranco desde C, congelado de C + 1 a C + h, ainda na parede ou no cabo.
+- No primeiro tick em que o movimento roda depois do contato, C + 1 + h, como o dash cortado (DEC-0058 §6):
+  - a corrida acaba como pelo contato perdido: o modo do ar, a velocidade que tinha, a gravidade e o pulo duplo como a entrada o deixou. A mesma parede recusa até o chão ou outra parede (`movimento.md`, "Fins da corrida" e "Mesma parede"; DEC-0048);
+  - o gancho solta como pela distância: sem cabo, o modo do chão ou do ar, a velocidade conservada, sem coyote, e a recarga de 6 s (360 ticks) desse tick (`movimento.md`, "Como solta" e "Recarga").
+- Com o leve, C + 5; com o carregado, C + 8. Um golpe não empurra no v0 ("O tranco e o corpo"). Leitura v0 do Claude (DEC-0017).
+- Um golpe ou um agarrão com o cabo ainda voando solta o cabo no primeiro tick em que o movimento roda a partir do tick em que ele prenderia: max(C + 1 + h, disparo + 6), com a recarga desse tick. Um golpe sempre custa o gancho. Leitura v0 do Claude (DEC-0017; DEC-0050 §4).
+
+**A SyncTest da matriz (critério 6).** Os dois carimbos entram no que o netfox grava (DEC-0025; DEC-0027 §3). A cena junta um golpe que desce, um golpe em quem corre na parede e um em quem é puxado, com o rollback de 7 ticks.
+
+**O Arthur joga (critério 7).** Com o `--dummy=lights`, escolha do Arthur (F-223 §2), o boneco aperta um leve a cada 33 ticks, o comprimento do próprio leve (`partida.md`, "O boneco que encadeia leves"). Com o boneco de antes, um golpe a cada 180 ticks e 2 leves em 6, quem corre a 8 m/s fica no alcance até 36 ticks e quem é puxado até 16, contra 6 ticks ativos a cada 180: quase toda passada saía de graça. Leituras v0 do Claude (DEC-0017):
+- Só neste modo, ele não gasta stamina, escolha do Arthur (F-227 §1). Pagando como todo lutador (`movimento.md`, "Stamina"), 8 a cada 33 ticks nunca dariam os 48 ticks sem gastar que a recuperação pede: a barra acabaria em 12 leves, do tick 0 ao 363 (6,6 s), e daí sairia um leve a cada 66 ticks.
+- O boneco fica no meio do par de 4 m entre a face leste do `Block3m` e a oeste da `ParedeLonga` (`movimento.md`, "Onde ficam na arena"), a 2,0 m de cada uma, dentro dos ≈ 2,78 m (2,43 + 0,35) em que o leve dele alcança quem corre na face.
+- Ali, o eixo de quem corre na face passa a 1,65 m do eixo dele (2,0 − 0,35): a 8 m/s, a passada fica ≈ 27 ticks no alcance (2 × √(2,43² − 1,65²) ≈ 3,57 m), o mesmo que o vão de 27 ticks entre dois ativos (33 − 6). Quase toda passada cruza um ativo. A puxada fica no alcance até 16 ticks.
+- Quem corre tem de estar com os pés abaixo de 1,38 m do chão do boneco (1,3 − 0,35 + 0,43): toda corrida entrada de um pulo do chão.
+- O golpe da parede dado logo depois do pulo (+1,13 a 1,2 m no ativo) só pega o boneco se a corrida estava com os pés abaixo de ≈ 0,8 m; mais alto, aperta-se mais tarde.
+- A puxada passa a até 2,43 m do eixo dele, com os pés abaixo de 1,38 m.
+
+**Um golpe por pulo (critério 8; DEC-0053 §1).**
+- Carimbam o `impulse_tick`: o corpo que deixa o chão em pé (o pulo, a beirada e o dash que sai dela), o pulo duplo, o pulo da parede e toda soltura do gancho, também a do golpe levado.
+- O leve no ar sai quando o impulso é mais novo que o `air_light_tick`, e carimba este no disparo.
+- O aperto antes disso espera na vaga pelos 150 ms; se o corpo pousa dentro deles, sai o leve do chão no primeiro tick em pé (DEC-0039).
+- Leituras v0 do Claude (DEC-0017): vários impulsos sem golpe dão um golpe só, no espírito de "um pulo, um golpe" (F-180 §2); o coyote é o impulso da beirada; sair do chão puxado, sair de uma cabeça ou cair nela e o fim da corrida não são impulsos; a corrida não dá nem gasta o golpe, como o pulo duplo na queda (`movimento.md`, "Fins da corrida"); o golpe conta gasto desde o disparo, mesmo cortado, porque pagou os 8.
+
+**O golpe da parede e o da soltura (critério 9; DEC-0053 §2 e §3).**
+- O pulo da parede no tick T é um impulso. O combate lê o modo do tick anterior (DEC-0051 §2): o golpe que desce sai a partir de T + 1.
+- Uma vaga só (DEC-0051 §4): o leve apertado no mesmo tick do pulo perde a vaga. O leve apertado com um pulo já esperando na vaga toma a vaga, e o pulo da parede não sai. O golpe da parede pede o leve pelo menos um tick depois do pulo.
+- A soltura do gancho no tick T também é um impulso: o leve apertado de T − 8 a T sai em T + 1; o de T − 9 some em T + 1. A soltura pelo pulo gasta o pulo.
+- Nenhum dos dois sai durante a corrida nem a puxada ("Na parede e na puxada, nada").
+
+**O sinal (critério 10; F-139).** A espada e o rastro do golpe que desce, e o que se vê na queda da parede e na soltura pelo golpe, estão no `visual-e-audio.md`, "O golpe que desce na tela", com os números v0 do Claude (DEC-0017).
 
 ## Fora do v0
 

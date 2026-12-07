@@ -15,6 +15,7 @@ const Puppet := preload("res://test/tools/replay_summary_puppet.gd")
 const JUMP := FighterCommand.JUMP
 const LIGHT := FighterCommand.LIGHT_ATTACK
 const CHARGED := FighterCommand.CHARGED_ATTACK
+const PARRY := FighterCommand.PARRY
 
 # The block headers, exactly (testes-e-entrega.md §4).
 const HEADERS: Array[String] = [
@@ -25,6 +26,8 @@ const HEADERS: Array[String] = [
 const BLOCK_PREFIX := "== Lutador "
 const NO_LIGHT := "Leve: nenhum clique"
 const NO_CHARGED := "Carregado: nenhum clique"
+# testes-e-entrega.md §4, "O golpe que desce": "com o nome do golpe, \"Golpe que desce:\"".
+const STRIKE_LINE := "Golpe que desce:"
 # combate.md, "Os golpes e as defesas" and "O leve no tick": the light is 250, 100 and 200 ms,
 # which at 60 ticks are 15, 6 and 12; "As fases do carregado": 700, 120 and 450 ms, which are 42, 7
 # and 27. The ms of the line come back from the ticks, ticks × 1000 ÷ 60, to the nearest ms: the 7
@@ -234,18 +237,52 @@ func test_only_the_move_clicked_opens_with_its_phases() -> void:
 	_assert_has_not(block, NO_CHARGED)
 
 
+# Rewritten for TASK-12.5 (F-223 §2; DEC-0061): the click that never fired was a light in the
+# air, which since then comes out as the strike that descends; it is now a light in the parry
+# stance, where a click waits in the slot and is lost when the stance outlasts its window
+# (combate.md, "O parry no vazio": the stance lasts to P + 38).
 func test_a_click_that_never_fired_is_still_a_click_of_the_move() -> void:
 	var played := PlayedMatch.new(Tape.movement_v0(), Tape.combat_v0())
 	played.add_fighter()
-	played.press(0, 2, [JUMP])
+	played.press(0, 2, [PARRY])
 	played.press(0, 8, [LIGHT])
 	played.run(80)
 	var summary := played.summarize()
-	# The scenario: the click in the air fired no swing.
+	# The scenario: the click in the stance fired no swing.
+	assert_int(played.state(0, 8).action).is_equal(FighterState.Action.PARRY)
 	assert_int(summary.fighter(0).swings.size()).is_equal(0)
 	var block := _block(_stripped(summary), 0)
 	_assert_has(block, LIGHT_AT_60)
 	_assert_has_not(block, NO_LIGHT)
+
+
+# TASK-12.5 (testes-e-entrega.md §4, "O golpe que desce"): the strike that descends has no key, so
+# its click is the light's and opens the light's lines; and it has a line of its own, right below
+# the light's and before the charged's, that begins with the move's name, "Golpe que desce:". The
+# rest of its wording is free.
+func test_the_strike_that_descends_has_a_line_of_its_own_below_the_lights() -> void:
+	var played := PlayedMatch.new(Tape.movement_v0(), Tape.combat_v0())
+	played.add_fighter()
+	played.press(0, 2, [JUMP])
+	played.press(0, 3, [LIGHT])
+	played.run(80)
+	# The scenario: the light clicked in the air fired as the strike that descends.
+	assert_int(played.state(0, 3).action).is_equal(FighterState.Action.WINDUP)
+	assert_str(String(played.state(0, 3).action_move)).is_equal("air_light")
+	var block := _block(_stripped(played.summarize()), 0)
+	_assert_has(block, LIGHT_AT_60)
+	_assert_has_not(block, NO_LIGHT)
+	var strike := -1
+	for index: int in block.size():
+		if block[index].begins_with(STRIKE_LINE):
+			strike = index
+			break
+	assert_int(strike) \
+			.override_failure_message("no line begins with '%s'" % STRIKE_LINE) \
+			.is_greater(block.find(LIGHT_AT_60))
+	assert_int(block.find(NO_CHARGED)) \
+			.override_failure_message("no line '%s'" % NO_CHARGED) \
+			.is_greater(strike)
 
 
 func test_the_phases_come_from_the_configs_the_summary_was_made_with() -> void:

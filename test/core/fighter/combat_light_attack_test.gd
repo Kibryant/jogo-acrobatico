@@ -183,6 +183,16 @@ func _landing_tick_of_a_jump(tickrate: int) -> int:
 	return _idle_until_landed(fighter)
 
 
+# The flight's strike spent, by hand (TASK-12.5; combate.md, "A matriz no tick": "Um golpe por
+# pulo"; glossario.md, "Golpe por pulo"): the strike that descends is free while impulse_tick is
+# newer than air_light_tick, so a strike stamped on the tick before the next one to run, with
+# the impulse a tick older, leaves the flight without one. The two stamps are set by the names
+# the design fixes; while they do not exist, nothing is set.
+func _spend_the_flights_strike(fighter: CombatRig) -> void:
+	fighter.state().set(&"impulse_tick", fighter.tick() - 2)
+	fighter.state().set(&"air_light_tick", fighter.tick() - 1)
+
+
 # None: a fresh state has no action, no contact and was never hurt (TASK-12.1 plan).
 func test_a_fresh_state_has_no_action_no_contact_and_full_health() -> void:
 	var fighter := _fighter(60)
@@ -376,10 +386,14 @@ func test_a_press_without_stamina_past_the_buffer_never_fires(
 				.is_equal(stamp)
 
 
-# Criterion 2: in the air the light does not come out and nothing is paid (combate.md, "O leve no
-# tick": "em pé no chão"): the press waits in the slot and fires on the first tick that starts on
+# Criterion 2, rewritten for TASK-12.5 (F-223 §2; DEC-0061): since then the light pressed in the
+# air comes out as the strike that descends, one per impulse (combate.md, "O leve no tick":
+# "Quando o leve sai"; "A matriz no tick": "Um golpe por pulo"). With the flight's strike already
+# spent, the light does not come out in the air and nothing is paid: "O aperto antes disso espera
+# na vaga pelos 150 ms; se o corpo pousa dentro deles, sai o leve do chão no primeiro tick em pé".
+# The press waits in the slot and fires, as the ground's light, on the first tick that starts on
 # the floor, pressed at the limit of the window before it or on the landing tick itself.
-func test_a_press_in_the_air_waits_in_the_slot_and_fires_on_the_first_tick_on_the_floor(
+func test_a_press_in_the_air_with_the_strike_spent_waits_and_fires_on_the_first_tick_on_the_floor(
 	tickrate: int,
 	ticks_before_the_first_floor_tick: int,
 	_test_parameters := [[30, 1], [30, 5], [60, 1], [60, 9]],
@@ -387,6 +401,7 @@ func test_a_press_in_the_air_waits_in_the_slot_and_fires_on_the_first_tick_on_th
 	var landing_tick := _landing_tick_of_a_jump(tickrate)
 	var fighter := _fighter(tickrate)
 	fighter.step(MovementRig.press_jump())
+	_spend_the_flights_strike(fighter)
 	var first_floor_tick := landing_tick + 1
 	var press_tick := first_floor_tick - ticks_before_the_first_floor_tick
 	assert_int(press_tick).is_greater(FIRST_TICK)
@@ -406,13 +421,16 @@ func test_a_press_in_the_air_waits_in_the_slot_and_fires_on_the_first_tick_on_th
 	assert_int(fighter.fought.stamina_spent_tick).is_equal(first_floor_tick)
 
 
-func test_a_press_in_the_air_one_tick_past_the_buffer_does_not_fire_on_landing(
+# Rewritten for TASK-12.5 (F-223 §2; DEC-0061), as the test above: with the flight's strike
+# spent, a press one tick older than the window is gone when the body lands.
+func test_with_the_strike_spent_a_press_one_tick_past_the_buffer_does_not_fire_on_landing(
 	tickrate: int,
 	_test_parameters := [[30], [60]],
 ) -> void:
 	var landing_tick := _landing_tick_of_a_jump(tickrate)
 	var fighter := _fighter(tickrate)
 	fighter.step(MovementRig.press_jump())
+	_spend_the_flights_strike(fighter)
 	var first_floor_tick := landing_tick + 1
 	var press_tick := first_floor_tick - BUFFER_TICKS[tickrate] - 1
 	while fighter.tick() < first_floor_tick:
@@ -427,8 +445,11 @@ func test_a_press_in_the_air_one_tick_past_the_buffer_does_not_fire_on_landing(
 
 
 # Criterion 2: on another fighter's head the body is in the air for the rules (movimento.md, "O
-# corpo": "A cabeça do outro"; Movement.stands), so the light waits there and fires on the first
-# tick standing on a floor of its own.
+# corpo": "A cabeça do outro"; Movement.stands). Since TASK-12.5 the light there is the strike that
+# descends when the flight has its strike (combate.md, "A matriz no tick": "sai em cima da cabeça
+# de outro lutador, que é ar"); this body, put on the head by hand, never had an impulse, so it
+# has no strike: the light waits there and fires on the first tick standing on a floor of its own
+# (the premise changed with DEC-0061; the assertions did not).
 func test_a_press_on_another_fighters_head_waits_and_fires_once_standing() -> void:
 	var fighter := _fighter(60)
 	var press_tick := fighter.tick()

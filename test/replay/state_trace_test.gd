@@ -215,6 +215,11 @@ static func _unusual_state() -> FighterState:
 	state.grabbed_tick = FIRST + 18
 	state.tech_tick = FIRST + 19
 	state.tech_press_tick = FIRST + 20
+	# The two stamps of the strike per impulse (TASK-12.5; combate.md, "A matriz no tick": "Os
+	# nomes no código"; DEC-0061), set by the names the design fixes, so this file loads before
+	# they exist; the precondition of the test below fails for a field that is not set here.
+	state.set(&"impulse_tick", FIRST + 21)
+	state.set(&"air_light_tick", FIRST + 22)
 	return state
 
 

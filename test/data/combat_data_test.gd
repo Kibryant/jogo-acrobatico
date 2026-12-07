@@ -282,10 +282,14 @@ func test_the_metres_the_cost_and_the_damage_are_copied(
 # The attacks are keyed by the move's ID, the same StringName the slot holds (FighterCommand) and
 # the state carries in action_move (DEC-0051 §6; F-007 §5: the move by ID, never the Resource).
 # Two since TASK-12.3: the light and the charged (test/data/combat_charged_data_test.gd); three
-# since TASK-12.4, with the guard break.
+# since TASK-12.4, with the guard break; four since TASK-12.5, with the strike that descends,
+# `air_light`, which the configuration makes from the light's data plus the tilt (combate.md, "A
+# matriz no tick": "Os nomes no código"; DEC-0061; test/data/combat_air_light_data_test.gd). The
+# count was 3 until then (rewritten from the paper, F-223 §2).
 func test_the_attacks_are_keyed_by_the_moves_id() -> void:
 	var combat := CombatConfig.create(_load_v0(), 60)
-	assert_int(combat.attacks.size()).is_equal(3)
+	assert_int(combat.attacks.size()).is_equal(4)
+	assert_bool(combat.attacks.has(&"air_light")).is_true()
 	assert_bool(combat.attacks.has(LIGHT)).is_true()
 	assert_str(String(FighterCommand.LIGHT_ATTACK)).is_equal(String(LIGHT))
 

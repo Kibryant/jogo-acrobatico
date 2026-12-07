@@ -55,6 +55,15 @@ func _press_of(
 	return ReplaySummary.Press.new()
 
 
+# The swing of the report that fired on a tick.
+func _swing_fired_on(report: ReplaySummary.FighterReport, tick: int) -> ReplaySummary.Swing:
+	for swing: ReplaySummary.Swing in report.swings:
+		if swing.fire_tick == tick:
+			return swing
+	fail("no swing fired on tick %d in the report" % tick)
+	return ReplaySummary.Swing.new()
+
+
 # The click of a move on a tick never fired, for this reason.
 func _assert_lost(
 	report: ReplaySummary.FighterReport,
@@ -164,29 +173,49 @@ func test_a_charged_clicked_standing_fires_at_once_as_one_swing_of_its_own_move(
 	assert_int(swing.active_tick).is_equal(F + CHARGED_ACTIVE)
 
 
-func test_a_light_clicked_in_the_air_just_before_the_landing_waits_in_the_slot_and_fires() -> void:
+# Rewritten for TASK-12.5 (F-223 §2; DEC-0061): since then a light clicked in the air comes out
+# at once as the strike that descends, one per impulse (combate.md, "A matriz no tick": "Um golpe
+# por pulo"), and such a click counts as a light's click that fired (testes-e-entrega.md §4, "O
+# golpe que desce"). The click that waits for the landing is the one made with the flight's strike
+# already spent: here the strike of the tick after the jump, over before the second click.
+func test_a_light_clicked_in_the_air_with_the_strike_spent_waits_in_the_slot_and_fires() -> void:
 	var probe := _solo()
 	probe.press(0, 0, [JUMP])
 	probe.run(120)
 	var landing := probe.first_tick(0, 1, _stands)
 	assert_int(landing).override_failure_message("the jump never landed").is_greater(0)
+	var click := landing - 2
 	var played := _solo()
 	played.press(0, 0, [JUMP])
-	played.press(0, landing - 3, [LIGHT])
+	played.press(0, 1, [LIGHT])
+	played.press(0, click, [LIGHT])
 	played.run(landing + 50)
-	var fires := played.first_tick(0, 0, _in_windup)
-	# The scenario: the click waited, then the swing fired within its window.
-	assert_int(fires).is_greater(landing - 3)
-	assert_int(fires).is_less_equal(landing - 3 + BUFFER_TICKS)
+	# The scenario: the first click fired on its tick as the strike that descends, which was over
+	# before the second click; that one waited, then the swing fired within its window.
+	var strike := played.state(0, 1)
+	assert_int(strike.action).override_failure_message("the light in the air did not fire") \
+			.is_equal(FighterState.Action.WINDUP)
+	assert_str(String(strike.action_move)).is_equal("air_light")
+	assert_int(click).override_failure_message("the strike is not over before the click") \
+			.is_greater_equal(1 + LIGHT_OVER)
+	assert_int(played.state(0, click).action).is_equal(FighterState.Action.NONE)
+	var fires := played.first_tick(0, click, _in_windup)
+	assert_int(fires).is_greater(click)
+	assert_int(fires).is_less_equal(click + BUFFER_TICKS)
+	assert_str(String(played.state(0, fires).action_move)).is_equal(String(LIGHT))
 	var report := played.summarize().fighter(0)
-	var press := _press_of(report, LIGHT, landing - 3)
+	var press := _press_of(report, LIGHT, click)
 	assert_int(press.mode).is_equal(FighterState.Mode.AIR)
 	assert_int(press.fired_tick).is_equal(fires)
 	assert_str(press.reason).is_empty()
-	assert_int(report.swings.size()).is_equal(1)
-	var swing := report.swings[0]
+	# The click of the strike that descends is a light's click that fired on its own tick, and
+	# the strike is a swing of the report beside the light's: one swing per click, as before.
+	assert_int(_press_of(report, LIGHT, 1).fired_tick).is_equal(1)
+	assert_int(report.swings.size()).is_equal(2)
+	var swing := _swing_fired_on(report, fires)
+	assert_str(swing.move).is_equal(LIGHT)
 	assert_int(swing.fire_tick).is_equal(fires)
-	assert_int(swing.press_tick).is_equal(landing - 3)
+	assert_int(swing.press_tick).is_equal(click)
 	assert_bool(swing.chained).is_false()
 
 # --- The chained swings ---
@@ -448,19 +477,79 @@ func test_a_click_in_the_feint_is_lost_in_the_stance_and_the_feinted_charged_fir
 	assert_int(report.swings.size()).is_equal(1)
 
 
-func test_a_click_in_the_air_far_from_the_landing_is_lost_off_the_floor() -> void:
+# Rewritten for TASK-12.5 (F-223 §2; DEC-0061): off the floor the charged still does not come
+# out, and its click is lost off the floor; the light's click of the old test is the test below.
+func test_a_charged_clicked_in_the_air_far_from_the_landing_is_lost_off_the_floor() -> void:
 	var played := _solo()
 	played.press(0, F, [JUMP])
-	played.press(0, F + 6, [LIGHT])
 	played.press(0, F + 8, [CHARGED])
 	played.run(80)
 	# The scenario: still in the air when the last window closed.
 	assert_int(played.state(0, F + 8 + BUFFER_TICKS + 1).mode).is_equal(FighterState.Mode.AIR)
 	var report := played.summarize().fighter(0)
-	_assert_lost(report, LIGHT, F + 6, ReplaySummary.OFF_FLOOR)
 	_assert_lost(report, CHARGED, F + 8, ReplaySummary.OFF_FLOOR)
-	assert_int(_press_of(report, LIGHT, F + 6).mode).is_equal(FighterState.Mode.AIR)
+	assert_int(_press_of(report, CHARGED, F + 8).mode).is_equal(FighterState.Mode.AIR)
 	assert_int(report.swings.size()).is_equal(0)
+
+
+# The light's half of the old test, by the new rule (testes-e-entrega.md §4: "Para o leve, desde a
+# TASK-12.5, o modo do ar com o golpe do voo livre e sem o cabo no ar não é fora do chão: o clique
+# sai como golpe que desce"; "um clique do leve que saiu como golpe que desce conta como clique do
+# leve que saiu"): clicked in the air far from the landing, with the jump's strike free, the light
+# is not lost: it fired on its own tick.
+func test_a_light_clicked_in_the_air_with_the_flights_strike_fires_at_once() -> void:
+	var played := _solo()
+	played.press(0, F, [JUMP])
+	played.press(0, F + 6, [LIGHT])
+	played.run(80)
+	# The scenario: in the air on the click, and the strike that descends began on it.
+	assert_int(played.state(0, F + 5).mode).is_equal(FighterState.Mode.AIR)
+	assert_int(played.state(0, F + 6).action).is_equal(FighterState.Action.WINDUP)
+	assert_str(String(played.state(0, F + 6).action_move)).is_equal("air_light")
+	var report := played.summarize().fighter(0)
+	var press := _press_of(report, LIGHT, F + 6)
+	assert_int(press.mode).is_equal(FighterState.Mode.AIR)
+	assert_int(press.fired_tick).is_equal(F + 6)
+	assert_str(press.reason).is_empty()
+
+
+# testes-e-entrega.md §4, "Os cliques que não saíram": "sem golpe no voo" comes before "fora do
+# chão" in the order of the reasons. A light clicked in the air with the flight's strike already
+# spent, over a pit so the window closes in the air, never fires, and its reason is its own: not
+# off the floor, not inside the swing that was over, not without stamina. The reason's name in the
+# code is not on paper, so only what it is not is read.
+func test_a_light_with_the_flights_strike_spent_is_not_lost_off_the_floor() -> void:
+	var played := _solo()
+	var click := F + 1 + LIGHT_OVER + 2
+	played.press(0, F, [JUMP])
+	played.press(0, F + 1, [LIGHT])
+	played.press(0, click, [LIGHT])
+	played.run_through(F + 1)
+	played.set_floor(0, false)
+	played.run_through(click + BUFFER_TICKS + 5)
+	# The scenario: the strike that descends fired on F + 1 and was over before the second click,
+	# and the body was still in the air when the second click's window closed.
+	var strike := played.state(0, F + 1)
+	assert_int(strike.action) \
+			.override_failure_message("the light in the air did not fire") \
+			.is_equal(FighterState.Action.WINDUP)
+	assert_str(String(strike.action_move)).is_equal("air_light")
+	assert_int(played.state(0, click - 1).action).is_equal(FighterState.Action.NONE)
+	assert_int(played.state(0, click + BUFFER_TICKS + 1).mode).is_equal(FighterState.Mode.AIR)
+	var report := played.summarize().fighter(0)
+	assert_int(_press_of(report, LIGHT, F + 1).fired_tick).is_equal(F + 1)
+	var press := _press_of(report, LIGHT, click)
+	assert_int(press.mode).is_equal(FighterState.Mode.AIR)
+	assert_int(press.fired_tick).override_failure_message("a second strike in one flight").is_equal(
+		-1
+	)
+	assert_str(press.reason).is_not_empty()
+	for other: StringName in [
+		ReplaySummary.OFF_FLOOR,
+		ReplaySummary.SWING,
+		ReplaySummary.NO_STAMINA,
+	]:
+		assert_str(press.reason).override_failure_message("lost as %s" % other).is_not_equal(other)
 
 
 func test_a_click_off_the_floor_inside_a_swing_says_the_swing_first() -> void:
@@ -508,15 +597,41 @@ func test_a_charged_click_with_the_bar_below_its_cost_is_lost_without_stamina() 
 	_assert_lost(report, CHARGED, over, ReplaySummary.NO_STAMINA)
 
 
-func test_a_click_in_the_air_with_the_bar_short_says_off_the_floor_first() -> void:
+# Rewritten for TASK-12.5 (F-223 §2; DEC-0061): the order of the reasons, off the floor before
+# without stamina, shows with the charged, which still does not come out in the air.
+func test_a_charged_clicked_in_the_air_with_the_bar_short_says_off_the_floor_first() -> void:
+	var played := _solo()
+	var over := _chain_lights(played, 12)
+	played.press(0, over, [JUMP])
+	played.press(0, over + 5, [CHARGED])
+	played.run(over + 40)
+	assert_int(played.state(0, over + 4).mode).is_equal(FighterState.Mode.AIR)
+	var movement := played.tape.movement
+	assert_float(Stamina.at(played.state(0, over + 4), movement, over + 5)).is_less(CHARGED_COST)
+	var report := played.summarize().fighter(0)
+	_assert_lost(report, CHARGED, over + 5, ReplaySummary.OFF_FLOOR)
+
+
+# The light's half of the old test, by the new rule (testes-e-entrega.md §4: for the light, the
+# air with the flight's strike free and no cable out is not off the floor): with the bar below
+# its cost the strike that descends does not come out, and the click is lost without stamina.
+func test_a_light_in_the_air_with_its_strike_and_the_bar_short_is_lost_without_stamina() -> void:
 	var played := _solo()
 	var over := _chain_lights(played, 12)
 	played.press(0, over, [JUMP])
 	played.press(0, over + 5, [LIGHT])
 	played.run(over + 40)
+	# The scenario, by the core's own bar: in the air and below the cost on the click and when its
+	# window closed.
 	assert_int(played.state(0, over + 4).mode).is_equal(FighterState.Mode.AIR)
+	var movement := played.tape.movement
+	assert_float(Stamina.at(played.state(0, over + 4), movement, over + 5)).is_less(LIGHT_COST)
+	var closes := over + 5 + BUFFER_TICKS
+	assert_int(played.state(0, closes).mode).is_equal(FighterState.Mode.AIR)
+	assert_float(Stamina.at(played.state(0, closes - 1), movement, closes)).is_less(LIGHT_COST)
 	var report := played.summarize().fighter(0)
-	_assert_lost(report, LIGHT, over + 5, ReplaySummary.OFF_FLOOR)
+	assert_int(report.swings.size()).is_equal(12)
+	_assert_lost(report, LIGHT, over + 5, ReplaySummary.NO_STAMINA)
 
 
 func test_the_cost_that_refuses_a_click_is_the_one_the_summary_was_made_with() -> void:

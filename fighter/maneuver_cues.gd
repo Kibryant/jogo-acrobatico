@@ -632,9 +632,11 @@ class Puff:
 # the hand's 0,6 m to the tip's 2,0 m off the attacker's axis at the hand's height, from the arc's
 # start to the end of the displayed tick's slice, in vermilion and seen through; for a vertical cut,
 # the charged's, the same ring stood up in the plane of the swing's direction, from the tip's first
-# elevation down (visual-e-audio.md, "O carregado, o parry e a finta na tela"). It follows the
-# body while that swing's active lasts, then fades over FADE_S. Claude's v0 reading of "o rastro
-# do arco" (DEC-0017): Godot's own triangles, no new asset (DEC-0029).
+# elevation down (visual-e-audio.md, "O carregado, o parry e a finta na tela"); for the strike that
+# descends, the same ring on the cone, 45° below the hand's height (visual-e-audio.md, "O golpe que
+# desce na tela"; TASK-12.5). It follows the body while that swing's active lasts, then fades over
+# FADE_S. Claude's v0 reading of "o rastro do arco" (DEC-0017): Godot's own triangles, no new asset
+# (DEC-0029).
 class SwingTrail:
 	extends MeshInstance3D
 
@@ -720,10 +722,15 @@ class SwingTrail:
 
 
 	## The unit vector of the blade at angle: flat, turned from the swing's direction; for a
-	## vertical cut, raised from it by the elevation (Blade.cut_segment).
+	## vertical cut, raised from it by the elevation (Blade.cut_segment); for the strike that
+	## descends, turned and lowered by its tilt, so the ring lies on the cone its blade sweeps
+	## (visual-e-audio.md, "O golpe que desce na tela": "O rastro do cone"; Blade.segment).
 	func _along(angle: float) -> Vector3:
 		if _attack.vertical_cut:
 			return Blade.direction(_yaw) * cos(angle) + Vector3.UP * sin(angle)
+		if _attack.tilt != 0.0:
+			var tilt := _attack.tilt
+			return Blade.direction(_yaw + angle) * cos(tilt) - Vector3.UP * sin(tilt)
 		return Blade.direction(_yaw + angle)
 
 

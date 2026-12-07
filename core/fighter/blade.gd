@@ -16,18 +16,27 @@
 # from the attacker's axis out to the move's reach, and the slice of the k-th active tick is the
 # k-th of its equal parts; it touches a target when its least distance to the capsule's axis is at
 # most capsule_radius, the body's alone, exact too.
+# The strike that descends (combate.md, "A matriz no tick": "A geometria"; DEC-0061 §4) is the
+# light's arc with every blade tilted down by `tilt` about the horizontal axis through the pivot,
+# the ring's centre on the attacker's axis at the hand's height, that crosses the blade at a right
+# angle: the arc sweeps a cone. Its touch is exact too: within the slice's angles the blade that
+# points at the target, in its own vertical plane; outside them the nearer of the two edge blades.
 class_name Blade
 extends RefCounted
 
 
-# The blade at theta, swung from feet along swing_yaw: [hand, tip], both at the hand's height.
+# The blade at theta, swung from feet along swing_yaw: [hand, tip], both at the hand's height, or
+# with a tilt both that far below the hand's plane, along the blade, from the pivot.
 static func segment(
 	feet: Vector3,
 	swing_yaw: float,
 	theta: float,
 	combat: CombatConfig,
+	tilt := 0.0,
 ) -> PackedVector3Array:
 	var along := direction(swing_yaw + theta)
+	if tilt != 0.0:
+		along = along * cos(tilt) - Vector3.UP * sin(tilt)
 	var height := feet + Vector3.UP * combat.hand_height
 	var hand := height + along * combat.hand_offset
 	var tip := height + along * (combat.hand_offset + combat.blade_length)
@@ -46,7 +55,8 @@ static func slice_of(attack: AttackConfig, k: int) -> Vector2:
 # The least distance between the slice swept from theta_from to theta_to and the target's capsule
 # axis. The slice lies flat at the hand's height and the axis stands upright, so the distance
 # splits exactly into a vertical gap and a horizontal one, squared and summed. A slice of no width
-# (theta_from == theta_to) is the blade at that angle alone.
+# (theta_from == theta_to) is the blade at that angle alone. With a tilt the slice lies on the cone
+# instead (_cone_distance).
 static func slice_distance(
 	feet: Vector3,
 	swing_yaw: float,
@@ -55,7 +65,19 @@ static func slice_distance(
 	target_feet: Vector3,
 	combat: CombatConfig,
 	config: MovementConfig,
+	tilt := 0.0,
 ) -> float:
+	if tilt != 0.0:
+		return _cone_distance(
+			feet,
+			swing_yaw,
+			minf(theta_from, theta_to),
+			maxf(theta_from, theta_to),
+			target_feet,
+			combat,
+			config,
+			tilt,
+		)
 	var plane := feet.y + combat.hand_height
 	var bottom := target_feet.y + config.capsule_radius
 	var top := target_feet.y + config.capsule_height - config.capsule_radius
@@ -82,6 +104,7 @@ static func slice_touches(
 	target_feet: Vector3,
 	combat: CombatConfig,
 	config: MovementConfig,
+	tilt := 0.0,
 ) -> bool:
 	var distance := slice_distance(
 		feet,
@@ -91,6 +114,7 @@ static func slice_touches(
 		target_feet,
 		combat,
 		config,
+		tilt,
 	)
 	return distance <= config.capsule_radius + combat.blade_radius
 
@@ -221,6 +245,76 @@ static func hand_touches(
 ) -> bool:
 	var distance := hand_distance(feet, swing_yaw, from_m, to_m, target_feet, combat, config)
 	return distance <= config.capsule_radius
+
+
+# The least distance between the tilted slice, the cone's band from lo to hi, and the target's
+# capsule axis (combate.md, "A matriz no tick": "O toque"). A point of the cone at a distance rho
+# from the attacker's axis lies from a point of the upright axis, at a distance r, by
+# rho² + r² - 2·rho·r·cos(the gap of their angles) plus the gap of their heights squared: for any
+# rho and height the least is at the angle of the slice nearest the axis's. Within the slice's
+# angles that is the axis's own angle, the blade that points at it, so the distance is the one in
+# that blade's vertical plane. Outside them it is one of the two edge blades: the axis's distance
+# across the blade's plane, to the side, and the one inside it, squared and summed. Exact.
+static func _cone_distance(
+	feet: Vector3,
+	swing_yaw: float,
+	lo: float,
+	hi: float,
+	target_feet: Vector3,
+	combat: CombatConfig,
+	config: MovementConfig,
+	tilt: float,
+) -> float:
+	var pivot := feet.y + combat.hand_height
+	var bottom := target_feet.y + config.capsule_radius - pivot
+	var top := target_feet.y + config.capsule_height - config.capsule_radius - pivot
+	# The target's axis in the swing's own frame, flat: yaw 0 there is the swing's direction.
+	var offset := Basis(Vector3.UP, -swing_yaw) * (target_feet - feet)
+	var flat := Vector2(offset.x, offset.z)
+	var radius := flat.length()
+	if radius == 0.0:
+		return _blade_to_upright(0.0, bottom, top, tilt, combat)
+	# The point's angle in the same convention: direction(a) is (-sin a, -cos a) on (x, z).
+	var angle := atan2(-flat.x, -flat.y)
+	if fposmod(angle - lo, TAU) <= hi - lo:
+		return _blade_to_upright(radius, bottom, top, tilt, combat)
+	var nearest := INF
+	for edge: float in [lo, hi]:
+		var along := Vector2(-sin(edge), -cos(edge))
+		var ahead := flat.dot(along)
+		var side := flat.distance_to(along * ahead)
+		var inside := _blade_to_upright(ahead, bottom, top, tilt, combat)
+		nearest = minf(nearest, sqrt(side * side + inside * inside))
+	return nearest
+
+
+# The least distance in a blade's vertical plane, (ahead, up) from the pivot, between the blade,
+# going down by tilt from the hand's radius to the tip's, and the upright segment at x = ahead
+# from y = bottom to y = top. Zero when they cross; otherwise the closest points of two segments
+# that do not cross include an end of one, so the least of the four ends' distances is exact.
+static func _blade_to_upright(
+	ahead: float,
+	bottom: float,
+	top: float,
+	tilt: float,
+	combat: CombatConfig,
+) -> float:
+	var inner := combat.hand_offset
+	var outer := combat.hand_offset + combat.blade_length
+	var along := Vector2(cos(tilt), -sin(tilt))
+	var near := along * inner
+	var far := along * outer
+	if ahead >= near.x and ahead <= far.x:
+		var crossing := -ahead * tan(tilt)
+		if crossing >= bottom and crossing <= top:
+			return 0.0
+	var nearest := INF
+	for end: Vector2 in [near, far]:
+		nearest = minf(nearest, end.distance_to(Vector2(ahead, clampf(end.y, bottom, top))))
+	for height: float in [bottom, top]:
+		var point := Vector2(ahead, height)
+		nearest = minf(nearest, point.distance_to(along * clampf(point.dot(along), inner, outer)))
+	return nearest
 
 
 # The least distance on the plane from the point p (x, z) to the ring sector between the hand's

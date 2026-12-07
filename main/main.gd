@@ -69,6 +69,10 @@ const USAGE := """Usage, with the game's arguments after "--":
     --dummy=block          the dummy holds its guard and never attacks: the sword stops on the
                            guard, the guard break goes through it, and a charged thrown the
                            moment you go dark lands while the dummy still glows.
+    --dummy=lights         the dummy presses a light every 33 ticks and spends no stamina,
+                           between the Block3m and the ParedeLonga, 2 m from each face: wall
+                           jump and strike down on it, and take a hit on the wall and in the
+                           pull to feel the price.
     --camera=shoulder      play Sozinho with the camera over the right shoulder, 0.8 m to the
                            right of the pivot, where the aim leaves from too, to compare. The
                            default, or --camera=center, is the centered camera: no shoulder and
@@ -196,7 +200,9 @@ func _first_frame() -> void:
 # bot, in the other fighter's tone. It does not walk; since TASK-12.2 it attacks every 3 s turned
 # toward the player (partida.md, "O boneco que ataca"), through its input box alone, with its mix
 # or, on --dummy=guard_break, only guard breaks, to train the tech (TASK-12.4; F-212); on
-# --dummy=block it holds its guard instead and never attacks (F-213). The player
+# --dummy=block it holds its guard instead and never attacks (F-213); on --dummy=lights it presses a
+# light every 33 ticks, stamina-free, in the middle of the 4 m pair between the Block3m and the
+# ParedeLonga (TASK-12.5; DEC-0061 §2), and the replay's header says so. The player
 # judges a rule of two bodies against it, the head first, and the guard. The replay records both.
 # The match plays with the centered camera, the default (DEC-0059); on --camera=shoulder it takes
 # the camera over the shoulder and the movement numbers whose point O sits beside the body with it,
@@ -219,14 +225,23 @@ func start_solo() -> void:
 	if options.dummy:
 		var dummy := current_match.spawn_fighter(Match.DUMMY_SLOT, me)
 		dummy.wear(Match.solo_tone(Match.DUMMY_SLOT))
+		if options.dummy_chains_lights:
+			current_match.make_lights_dummy(dummy)
 		current_match.let_dummy_attack(
 			dummy,
 			fighter,
 			options.dummy_only_guard_breaks,
 			options.dummy_holds_guard,
+			options.dummy_chains_lights,
 		)
 		recorded.append(dummy)
-		_log(solo_dummy_line(options.dummy_only_guard_breaks, options.dummy_holds_guard))
+		_log(
+			solo_dummy_line(
+				options.dummy_only_guard_breaks,
+				options.dummy_holds_guard,
+				options.dummy_chains_lights,
+			),
+		)
 	if options.records_replay():
 		_start_replay(recorded)
 	_measure_from_now()
@@ -256,6 +271,9 @@ func start_watch() -> void:
 		var fighter := current_match.spawn_fighter(slot, multiplayer.get_unique_id())
 		# The tones of the live game: the player's own, the dummy the other's.
 		fighter.wear(Match.solo_tone(slot))
+		# The dummy of --dummy=lights, placed and stamina-free as the live game had it (TASK-12.5).
+		if slot == Match.DUMMY_SLOT and replay.lights_dummy():
+			current_match.make_lights_dummy(fighter)
 		var first_tick: int = fighter.synchronizer.spawn_tick
 		fighter.input.play_rows(ReplaySource.in_order(replay, slot, first_tick))
 		fighters.append(fighter)
@@ -785,8 +803,19 @@ static func _refusal_name(verdict: Handshake.Verdict) -> String:
 
 ## The line Sozinho's log says about its dummy: its mix, only guard breaks with
 ## --dummy=guard_break (TASK-12.4; partida.md, "A mistura do boneco"; F-212), or the guard it holds
-## with --dummy=block (F-213).
-static func solo_dummy_line(only_guard_breaks: bool, holds_guard := false) -> String:
+## with --dummy=block (F-213), or the lights it chains with --dummy=lights (TASK-12.5; DEC-0061 §2).
+static func solo_dummy_line(
+	only_guard_breaks: bool,
+	holds_guard := false,
+	chains_lights := false,
+) -> String:
+	if chains_lights:
+		return (
+			"sozinho: a dummy between the Block3m and the ParedeLonga, 2 m from each face, presses"
+			+ " a light every 33 ticks and spends no stamina: run on a face past it, wall jump and"
+			+ " strike down on it, and take its hit on the wall and in the pull (--dummy=on for its"
+			+ " whole mix, --dummy=off leaves it out)"
+		)
 	if holds_guard:
 		return (
 			"sozinho: a dummy at the second spawn point holds its guard and never attacks, feints"

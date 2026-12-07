@@ -8,10 +8,11 @@ extends RefCounted
 # The state machine as data (DEC-0022): the mode and the tick it began. GROUND and AIR change by
 # contact, in after_move; DASH is a committed mode, which a command starts and only its own rule
 # ends, both in before_move (DEC-0041). WALL_RUN is committed too, the input neither turns nor
-# brakes it: the contact starts it in after_move, and it ends by its time or the wall jump in
-# before_move, or by the contact lost in after_move (DEC-0041; movimento.md, "Corrida na parede").
-# GRAPPLE is the pull toward the hook's point, committed too: it starts when the cable has flown
-# and ends by its own release, both in before_move (DEC-0041; movimento.md, "Gancho").
+# brakes it: the contact starts it in after_move, and it ends by its time, the wall jump or a hit
+# taken in before_move, or by the contact lost in after_move (DEC-0041; movimento.md, "Corrida na
+# parede"; DEC-0061 §7). GRAPPLE is the pull toward the hook's point, committed too: it starts when
+# the cable has flown and ends by its own release, a hit taken included, both in before_move
+# (DEC-0041; movimento.md, "Gancho").
 enum Mode {
 	GROUND,
 	AIR,
@@ -160,6 +161,13 @@ var tech_tick := NEVER
 # the last held tick, read from the input and never from the slot, so no other key replaces it. The
 # tech counts on it, or on the first tick after it that is not frozen. It stays, like tech_tick.
 var tech_press_tick := NEVER
+# The strike per impulse (combate.md, "A matriz no tick": "Um golpe por pulo"; glossario.md,
+# "Impulso"; DEC-0053; DEC-0061 §8), two stamps, never a flag: the tick of the last impulse, the
+# body leaving the floor standing, the double jump, the wall jump or a release of the grapple; and
+# the tick the last strike that descends fired. The flight has its strike while the impulse is
+# newer than the strike; both NEVER, it has none. Both stay, like wall_jump_tick.
+var impulse_tick := NEVER
+var air_light_tick := NEVER
 
 
 # An equal and independent state: the rules change the copy, never the state they receive.
@@ -203,4 +211,6 @@ func copy() -> FighterState:
 	other.grabbed_tick = grabbed_tick
 	other.tech_tick = tech_tick
 	other.tech_press_tick = tech_press_tick
+	other.impulse_tick = impulse_tick
+	other.air_light_tick = air_light_tick
 	return other

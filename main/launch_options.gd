@@ -13,8 +13,11 @@
 # keyboard, and records none.
 # Sozinho puts a dummy at the second spawn point to stand on and bump into (TASK-10.7);
 # --dummy=off leaves it out, --dummy=guard_break makes it throw only guard breaks, to train the
-# tech (TASK-12.4; partida.md, "A mistura do boneco"; F-212), and --dummy=block makes it hold its
-# guard and never attack, to train the guard break against a guard (F-213).
+# tech (TASK-12.4; partida.md, "A mistura do boneco"; F-212), --dummy=block makes it hold its
+# guard and never attack, to train the guard break against a guard (F-213), and --dummy=lights
+# makes it press a light every 33 ticks, stamina-free, in the middle of the 4 m pair between the
+# Block3m and the ParedeLonga, to feel the price of the wall and the grapple (TASK-12.5; partida.md,
+# "O boneco que encadeia leves"; DEC-0061 §2).
 # Every mode plays with the centered camera, no shoulder and 0,6 m higher, and the aim that rises
 # with it (movimento.md, "Câmera"; DEC-0059); --camera=shoulder plays Sozinho with the camera over
 # the right shoulder instead, to compare (TASK-12.16; F-222), and --camera=center, the experiment's
@@ -78,12 +81,20 @@ const SOLO_ONLY: Array[String] = [REPLAY, REPLAY_DIR, NO_REPLAY, WATCH, TRACE, F
 ## The values of --half.
 const HALVES: Array[String] = ["left", "right"]
 ## The values of --dummy: Sozinho's dummy stands at the second spawn point, or not (TASK-10.7), or
-## stands there throwing only guard breaks (TASK-12.4; F-212), or holding its guard (F-213).
+## stands there throwing only guard breaks (TASK-12.4; F-212), or holding its guard (F-213), or
+## chains lights between the Block3m and the ParedeLonga (TASK-12.5; DEC-0061 §2).
 const DUMMY_ON := "on"
 const DUMMY_OFF := "off"
 const DUMMY_GUARD_BREAK := "guard_break"
 const DUMMY_BLOCK := "block"
-const DUMMY_VALUES: Array[String] = [DUMMY_ON, DUMMY_OFF, DUMMY_GUARD_BREAK, DUMMY_BLOCK]
+const DUMMY_LIGHTS := "lights"
+const DUMMY_VALUES: Array[String] = [
+	DUMMY_ON,
+	DUMMY_OFF,
+	DUMMY_GUARD_BREAK,
+	DUMMY_BLOCK,
+	DUMMY_LIGHTS,
+]
 ## The values of --camera: centered, with no shoulder and 0,6 m higher, the default (DEC-0059), or
 ## over the right shoulder, Sozinho's option to compare (TASK-12.16; F-222).
 const CAMERA_SHOULDER := "shoulder"
@@ -129,6 +140,11 @@ var dummy_only_guard_breaks := false
 ## With --dummy=block, the dummy holds its guard on every tick and never attacks, feints or techs,
 ## to train the guard break against a guard (partida.md, "A mistura do boneco"; F-213).
 var dummy_holds_guard := false
+## With --dummy=lights, the dummy presses a light every 33 ticks, the light's own length, spends no
+## stamina, and stands in the middle of the 4 m pair between the Block3m and the ParedeLonga, to
+## feel the price of the wall and the grapple (partida.md, "O boneco que encadeia leves"; F-223 §2;
+## F-227 §1; DEC-0061 §2).
+var dummy_chains_lights := false
 ## With --camera=shoulder, Sozinho's own play has the camera over the right shoulder and the aim
 ## beside the body with it (TASK-12.16; F-222); without it, or with --camera=center, the centered
 ## camera, the default (DEC-0059).
@@ -289,9 +305,9 @@ func _read_replay(given: Dictionary[String, String], has_screen: bool) -> void:
 
 
 # Sozinho's dummy (TASK-10.7): on unless --dummy=off, with only guard breaks on
-# --dummy=guard_break (TASK-12.4), holding its guard on --dummy=block (F-213), and only in Sozinho's
-# own play; --watch plays the fighters of its
-# file.
+# --dummy=guard_break (TASK-12.4), holding its guard on --dummy=block (F-213), chaining lights on
+# --dummy=lights (TASK-12.5; DEC-0061 §2), and only in Sozinho's own play; --watch plays the
+# fighters of its file.
 func _read_dummy(given: Dictionary[String, String]) -> void:
 	var playing := mode == Mode.SOLO and watch.is_empty() and not given.has(WATCH)
 	if not given.has(DUMMY):
@@ -310,6 +326,7 @@ func _read_dummy(given: Dictionary[String, String]) -> void:
 		dummy = value != DUMMY_OFF
 		dummy_only_guard_breaks = value == DUMMY_GUARD_BREAK
 		dummy_holds_guard = value == DUMMY_BLOCK
+		dummy_chains_lights = value == DUMMY_LIGHTS
 
 
 # The camera of Sozinho's own play (TASK-12.16; F-222): centered unless --camera=shoulder. The

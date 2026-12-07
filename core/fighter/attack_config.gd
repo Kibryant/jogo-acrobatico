@@ -43,6 +43,11 @@ var aim_convergence: float
 # axis, reaching hand_reach metres on its last active tick, instead of striking with the blade.
 var grab: bool
 var hand_reach: float
+# rad: the strike that descends tilts every blade of its arc this far below the hand's plane, about
+# the pivot on the attacker's axis at the hand's height, so the arc sweeps a cone (combate.md, "A
+# matriz no tick": "A geometria"; DEC-0061 §4). 0, the flat arc, in every other move; the data has
+# it in degrees (CombatData.air_light_tilt_deg), and CombatConfig.create sets it.
+var tilt := 0.0
 
 
 # hand_height and reach, the hand's height above the feet and the tip's distance from the attacker's

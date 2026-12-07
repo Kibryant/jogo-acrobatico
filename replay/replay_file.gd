@@ -7,8 +7,8 @@
 #   settings, the arena and its fingerprint, the seed, the whole movement configuration, one typed
 #   field per line, the whole combat configuration the same way, each move's numbers included
 #   as <move>.<field>, the light attack's (TASK-12.1), the charged attack's (TASK-12.3) and the
-#   guard break's (TASK-12.4), the fighters, the first tick and the declared columns, by name and
-#   type.
+#   guard break's (TASK-12.4), the fighters, the dummy's kind (TASK-12.5), the first tick and the
+#   declared columns, by name and type.
 # - A row holds netfox's absolute tick, the size of the tick loop that ran it, the fighter, the
 #   input Sozinho applied on that tick and the check, 8 hex digits of the fingerprint of the state
 #   the live game computed after it (StateTrace).
@@ -41,6 +41,13 @@ const COMBAT := "combat"
 ## named as its ID (CombatData.attack): each move's fields go among the combat's as <move>.<field>
 ## (TASK-12.1; TASK-12.3; TASK-12.4).
 const MOVES: Array[String] = ["light_attack", "charged_attack", "guard_break"]
+## The header key of Sozinho's dummy (TASK-12.5): DUMMY_LIGHTS when the fighter of Match.DUMMY_SLOT
+## is the dummy of --dummy=lights, whose place and free stamina are state, not input, so a player
+## must rebuild them (Match.make_lights_dummy); DUMMY_STANDARD otherwise. Optional: a file recorded
+## before it played the standard dummy, and its absence is neither an error nor a refusal.
+const DUMMY := "dummy"
+const DUMMY_STANDARD := "standard"
+const DUMMY_LIGHTS := "lights"
 ## netfox's pin (DEC-0023), part of the rules' fingerprint: updating netfox changes the rules.
 const NETFOX_PIN := "cf5189d"
 ## The folders whose scripts and scenes move the body, every file below them (the plan of
@@ -96,6 +103,7 @@ const KEYS: Array[String] = [
 	"config",
 	COMBAT,
 	"fighters",
+	DUMMY,
 	"first_tick",
 	"columns",
 ]
@@ -230,6 +238,7 @@ static func for_match(game_match: Match, fighter_count: int, first_tick: int) ->
 		game_match.combat_data,
 		fighter_count,
 		first_tick,
+		game_match.lights_dummy != null,
 	)
 	return replay
 
@@ -303,6 +312,12 @@ func first_tick() -> int:
 
 func fighter_count() -> int:
 	return header["fighters"].to_int()
+
+
+## Whether the fighter of Match.DUMMY_SLOT is the dummy of --dummy=lights (TASK-12.5): a player
+## places and arms it as the live game did (Match.make_lights_dummy).
+func lights_dummy() -> bool:
+	return header.get(DUMMY, DUMMY_STANDARD) == DUMMY_LIGHTS
 
 
 # The ticks the rows hold: one row per fighter on each.
@@ -767,6 +782,7 @@ func describe_build(
 	combat_numbers: CombatData,
 	fighter_count: int,
 	first: int,
+	with_lights_dummy := false,
 ) -> void:
 	var build := BuildStamp.current()
 	var engine: Dictionary = Engine.get_version_info()
@@ -788,6 +804,7 @@ func describe_build(
 	header["config"] = movement.resource_path
 	header[COMBAT] = combat_numbers.resource_path
 	header["fighters"] = str(fighter_count)
+	header[DUMMY] = DUMMY_LIGHTS if with_lights_dummy else DUMMY_STANDARD
 	header["first_tick"] = str(first)
 	columns = default_columns()
 	var declared := PackedStringArray()
@@ -849,7 +866,7 @@ func _read_header(lines: PackedStringArray) -> bool:
 		errors.append("format is %s: this player reads format %d" % [found, FORMAT])
 		return false
 	for key: String in KEYS:
-		if not header.has(key) and key != COMBAT:
+		if not header.has(key) and key != COMBAT and key != DUMMY:
 			errors.append("header field %s is missing" % key)
 	if not errors.is_empty():
 		return false
@@ -909,6 +926,19 @@ func _check_header_values() -> void:
 	if errors.is_empty() and fighter_count() < 1:
 		errors.append(
 			"header field fighters is %s: a replay plays at least one" % header["fighters"]
+		)
+	# A file recorded before TASK-12.5 played the standard dummy, and is written again with it.
+	if not header.has(DUMMY):
+		header[DUMMY] = DUMMY_STANDARD
+	var dummy: String = header[DUMMY]
+	if dummy != DUMMY_STANDARD and dummy != DUMMY_LIGHTS:
+		errors.append(
+			"header field %s is %s, not %s or %s" % [DUMMY, dummy, DUMMY_STANDARD, DUMMY_LIGHTS]
+		)
+	elif dummy == DUMMY_LIGHTS and errors.is_empty() and fighter_count() <= Match.DUMMY_SLOT:
+		errors.append(
+			"header field %s is %s with %d fighter: no dummy to place"
+			% [DUMMY, dummy, fighter_count()]
 		)
 	var rules: String = header["rules"]
 	if not rules.is_empty() and _sha256.search(rules) == null:

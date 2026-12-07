@@ -15,13 +15,17 @@
 # the tech, --dummy=guard_break makes it throw only guard breaks, one every period, aiming as a
 # person does (partida.md, "A mistura do boneco"; F-212): only_guard_breaks. To give the guard break
 # a guard to beat, --dummy=block makes it hold the guard button on every tick, aiming the same way,
-# and never attack, feint or tech (partida.md, "A mistura do boneco"; F-213): holds_guard. Out of
-# that mode it does not hold the guard; in none does it walk or react. Like the BotPlayer it only
-# produces input, through the calls the devices use (FighterInput.sample_frame, press_light_attack,
-# press_charged_attack, press_guard, hold_guard and press_guard_break), and never writes state; the
-# replay records the input it gave, so a session plays back without it. The yaw toward the player
-# is read from the bodies on screen before each tick loop, as a person reads the screen: what it
-# decided is the input of those ticks, whatever a rollback does later.
+# and never attack, feint or tech (partida.md, "A mistura do boneco"; F-213): holds_guard. To feel
+# the price of the wall and the grapple, --dummy=lights makes it press a light every 33 ticks, the
+# light's own length (partida.md, "O boneco que encadeia leves"; DEC-0061 §2): chains_lights; the
+# Match places it and waives its stamina (Match.make_lights_dummy), which is state, not input. Out
+# of the block mode it does not hold the guard; in none does it walk or react. Like the BotPlayer
+# it only produces input, through the calls the devices use (FighterInput.sample_frame,
+# press_light_attack, press_charged_attack, press_guard, hold_guard and press_guard_break), and
+# never writes state; the replay records the input it gave, so a session plays back without it,
+# and its header says when it is the dummy of lights (ReplayFile.lights_dummy). The yaw toward the
+# player is read from the bodies on screen before each tick loop, as a person reads the screen:
+# what it decided is the input of those ticks, whatever a rollback does later.
 class_name AttackingDummy
 extends Node
 
@@ -72,6 +76,10 @@ var only_guard_breaks := false
 ## down through every stun, so the core raises the guard again by itself (combate.md, "A guarda
 ## andando").
 var holds_guard := false
+## Every action a light, one every light's length, the windup, the active and the recovery of the
+## dummy's own light, 33 ticks at 60 (--dummy=lights; partida.md, "O boneco que encadeia leves";
+## DEC-0061 §2): no number of its own.
+var chains_lights := false
 
 
 func _init(
@@ -81,15 +89,19 @@ func _init(
 	tickrate: int,
 	guard_breaks_only := false,
 	guard_held := false,
+	lights_chained := false,
 ) -> void:
 	name = "AttackingDummy"
 	dummy = played
 	target = turned_to
 	only_guard_breaks = guard_breaks_only
 	holds_guard = guard_held
+	chains_lights = lights_chained
 	input = played.input
 	start_tick = first_tick
 	period_ticks = Ticks.from_ms(PERIOD_MS, tickrate)
+	if chains_lights:
+		period_ticks = light_ticks(played.combat)
 	feint_press_ticks = Ticks.from_ms(FEINT_PRESS_MS, tickrate)
 	light_after_feint_ticks = Ticks.from_ms(LIGHT_AFTER_FEINT_MS, tickrate)
 
@@ -151,9 +163,19 @@ static func kind_of(k: int) -> Kind:
 	return Kind.GUARD_BREAK
 
 
-## The kind of this dummy's k-th action: the mix's (kind_of), or a guard break every time when it
-## trains the tech (only_guard_breaks).
+## The ticks of a light, from its fire to its end: its windup, active and recovery, 15 + 6 + 12 at
+## 60 (combate.md, "Os golpes e as defesas").
+static func light_ticks(combat: CombatConfig) -> int:
+	assert(combat != null, "the dummy that chains lights needs its fighter armed")
+	var light: AttackConfig = combat.attacks[FighterCommand.LIGHT_ATTACK]
+	return light.windup_ticks + light.active_ticks + light.recovery_ticks
+
+
+## The kind of this dummy's k-th action: the mix's (kind_of), a guard break every time when it
+## trains the tech (only_guard_breaks), or a light every time when it chains lights.
 func kind_at(k: int) -> Kind:
+	if chains_lights:
+		return Kind.LIGHT
 	return Kind.GUARD_BREAK if only_guard_breaks else kind_of(k)
 
 

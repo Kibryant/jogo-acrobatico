@@ -22,6 +22,12 @@
 # TASK-12.4 (visual-e-audio.md, "A quebra na cápsula"; F-211; F-212): through the guard break and
 # its hold the sword rests, in steel: the move is the hand's, which GrabHand draws apart. The first
 # version lowered the blade in vermilion, and Arthur could not read it.
+# TASK-12.5 (visual-e-audio.md, "O golpe que desce na tela"; F-139): the strike that descends wears
+# the light's poses with its tilt. Its windup goes from the light's rest, untilted, to the end of
+# the windup already on the cone, the hand 45° below the pivot and the blade 45° below the plane;
+# its active lies on the rule's tilted blade (Blade.segment with the tilt); its recovery comes back
+# from the end of the tilted arc to the rest. Every other move has no tilt, and the poses are the
+# ones of before.
 class_name Sword
 extends Node3D
 
@@ -339,6 +345,7 @@ static func _sword_pose(
 				combat.hand_height,
 				combat,
 			)
+			_tilt(back, attack.tilt, combat)
 			return rest.toward(back, _share(into, attack.windup_ticks))
 		POSE_OVERHEAD:
 			var shape := _overhead(combat)
@@ -361,11 +368,14 @@ static func _overhead(combat: CombatConfig) -> PoseShape:
 	)
 
 
-# The blade where the rule measures it at the angle of a swing: flat at theta, or, for a vertical
-# cut, at the elevation theta, the hand straight ahead on the cut's circle.
+# The blade where the rule measures it at the angle of a swing: flat at theta, tilted down on the
+# cone for the strike that descends, or, for a vertical cut, at the elevation theta, the hand
+# straight ahead on the cut's circle.
 static func _swung(attack: AttackConfig, theta: float, combat: CombatConfig) -> PoseShape:
 	if not attack.vertical_cut:
-		return PoseShape.new(theta, theta, 0.0, combat.hand_height, combat.hand_offset)
+		var swung := PoseShape.new(theta, theta, 0.0, combat.hand_height, combat.hand_offset)
+		_tilt(swung, attack.tilt, combat)
+		return swung
 	return PoseShape.new(
 		0.0,
 		0.0,
@@ -373,6 +383,17 @@ static func _swung(attack: AttackConfig, theta: float, combat: CombatConfig) -> 
 		combat.hand_height + combat.hand_offset * sin(theta),
 		combat.hand_offset * cos(theta),
 	)
+
+
+# A flat pose of a blade that starts at the hand's offset, tilted down by tilt about the pivot on
+# the axis at the hand's height (combate.md, "A matriz no tick": "A geometria"): the hand comes in
+# and down along the blade, which points that far below the plane. No tilt changes nothing.
+static func _tilt(shape: PoseShape, tilt: float, combat: CombatConfig) -> void:
+	if tilt == 0.0:
+		return
+	shape.pitch = -tilt
+	shape.height = combat.hand_height - combat.hand_offset * sin(tilt)
+	shape.out = combat.hand_offset * cos(tilt)
 
 
 # The armor's tremor (visual-e-audio.md, "Armadura": "só um tremor"): from the first tick an armored

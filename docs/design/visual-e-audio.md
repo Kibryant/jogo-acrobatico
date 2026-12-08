@@ -1,6 +1,6 @@
 ---
-revisado_em: 2026-12-07
-fontes: [F-001, F-050, F-051, F-052, F-053, F-054, F-056, F-058, F-059, F-061, F-062, F-063, F-100, F-121, F-122, F-137, F-139, F-140, F-141, F-146, F-147, F-148, F-152, F-153, F-156, F-157, F-158, F-161, F-162, F-170, F-172, F-173, F-174, F-175, F-182]
+revisado_em: 2026-12-08
+fontes: [F-001, F-050, F-051, F-052, F-053, F-054, F-056, F-058, F-059, F-061, F-062, F-063, F-100, F-121, F-122, F-137, F-139, F-140, F-141, F-146, F-147, F-148, F-152, F-153, F-156, F-157, F-158, F-161, F-162, F-170, F-172, F-173, F-174, F-175, F-182, F-224, F-225]
 ---
 
 # Visual e áudio
@@ -149,7 +149,7 @@ Os tempos são do `combate.md`, com os números do desenho do duelo desde a TASK
 
 ### O som entra na fase 2 (F-172 §2; DEC-0050)
 
-Os três canais só valem com os três (DEC-0031 §1), e o som nunca entrou no jogo porque só entra áudio com licença livre (DEC-0029; Q-32). Pela escolha do Arthur, a fase 2 traz um pacote CC0 pequeno, com um som por token da tabela acima (o "whoosh" do leve, o som longo do carregado, o "swish", o "clang", o "tunk", o "thud", o pisão, o estalo da finta e o baque do agarrão), no bus "leitura" com o sidechain de 12 dB (DEC-0031 §4). A filha do som o escolhe pela política de assets, com a licença ao lado e a linha no `CREDITS.md` (DEC-0029).
+Os três canais só valem com os três (DEC-0031 §1), e o som nunca entrou no jogo porque só entra áudio com licença livre (DEC-0029; Q-32). Pela escolha do Arthur, a fase 2 traz um pacote CC0 pequeno, com um som por token da tabela acima (o "whoosh" do leve, o som longo do carregado, o "swish", o "clang", o "tunk", o "thud", o pisão, o estalo da finta e o baque do agarrão), no bus "leitura" com o sidechain de 12 dB (DEC-0031 §4). A filha do som o escolhe pela política de assets, com a licença ao lado e a linha no `CREDITS.md` (DEC-0029). O som entrou na TASK-12.6, com o StarNinjas e a Kenney (F-224): "O som na tela".
 
 ### O HUD do duelo (TASK-12)
 
@@ -222,6 +222,40 @@ O sinal nasce com a manobra (F-139; "Toda manobra nasce com o seu sinal"; TASK-1
 - **O acerto:** o flash e o tremor são os do leve ("O leve na tela"; `combate.md`, a linha "Leve acerta" de "O hitstop e o tremor").
 - **A queda da parede e a soltura pelo golpe:** nenhum sinal novo. O flash do golpe toca em C + 1, e em C + 1 + h o rastro da corrida acaba ("O rastro da corrida", em "A parede na tela") e o cabo some ("O cabo", em "O gancho na tela"), pelos carimbos de sempre, no tick em que acontecem.
 - **O aperto sem golpe no voo:** sem sinal, como todo aperto que espera na vaga.
+
+### O som na tela (TASK-12.6)
+
+O terceiro canal entra com os pacotes que o Arthur escolheu, o do StarNinjas e os da Kenney, todos CC0 (F-224; F-225; DEC-0029), em `assets/third_party/` com a linha no `CREDITS.md`. Cada estado da tabela "Os três canais por estado" toca o seu som uma vez, pela chave do evento, quando aparece pela primeira vez no estado exibido, no bus "leitura"; a re-simulação não o toca de novo, e um som tocado não se desfaz (DEC-0031 §4 e §6). A arma de longe espera o arco. O "thud" mais grave do golpe que mata espera o KO da partida (TASK-12.7): é a sequência que o orquestrador deu às tasks, não uma decisão. O golpe que desce é um leve e toca os sons do leve ("O golpe que desce na tela").
+
+| Estado | Som | Arquivo | Nível | Quando toca |
+|---|---|---|---|---|
+| Leve, preparação | "Whoosh" curto | `sword_4.wav` (StarNinjas) | −9 dB | No tick em que a preparação começa |
+| Carregado, preparação | Som longo, subindo | `sword_10.wav` (StarNinjas), a partir de 180 ms, com o tom de 0,8 a 1,25 | −8 dB | No tick em que a preparação começa; o tom sobe tick a tick até o último tick dela |
+| Ativo, golpe de lâmina | "Swish" | `sword_6.wav` (StarNinjas) | −5 dB | No tick em que o ativo começa; a mão da quebra não corta o ar e não tem |
+| Parry, janela | Um toque | `impact_metal_light_002.wav` (Kenney, Impact Sounds) | −10 dB | No aperto do parry |
+| Parry, acerto | "Clang", o mais forte | `sword_clash_1.wav` (StarNinjas) | 0 dB | No tick seguinte ao contato, em quem aparou: um por parry, porque é um choque só de duas lâminas, embora os dois corpos pisquem |
+| Quebra de guarda, preparação | Um pisão | `impact_wood_heavy_002.wav` (Kenney, Impact Sounds) | −3 dB | No tick em que a preparação começa |
+| Finta, o corte | Um estalo seco | `metal_latch.wav` (Kenney, RPG Audio) | −4 dB | No tick do corte |
+| Bloqueio, a guarda subindo | Um som baixo | `cloth_2.wav` (Kenney, RPG Audio) | −14 dB | Quando a guarda sobe do repouso; não depois do blockstun com o botão segurado, em que ela já está alta |
+| Bloqueio, o impacto | "Tunk" | `impact_plate_heavy_003.wav` (Kenney, Impact Sounds) | −6 dB | No tick seguinte ao contato bloqueado |
+| Reação | "Thud" | `impact_punch_medium_000.wav` (Kenney, Impact Sounds) | −3 dB | No tick seguinte ao contato |
+| Armadura | O "thud" abafado | `impact_soft_medium_002.wav` (Kenney, Impact Sounds) | −9 dB | No lugar do "thud", quando o golpe pega na preparação do carregado e não a para |
+| Agarrão | Um baque | `impact_punch_heavy_004.wav` (Kenney, Impact Sounds) | −3 dB | No tick seguinte ao contato da quebra |
+| Agarrão, o tech | O estalo | `belt_handle_1.wav` (Kenney, RPG Audio) | −4 dB | No tick em que o tech conta |
+
+Leituras v0 do Claude (DEC-0017), que o Arthur julga ouvindo, com fone (TASK-12.6, critério 6):
+
+- **Os arquivos:** ninguém tinha ouvido os 20 do StarNinjas nem os da Kenney (F-225 §1 e §2), e o Claude não ouve: escolheu pela medida, no próprio Godot. A duração, o pico, o começo (o som tem de começar no tick do evento), o brilho e a soma dos canais, porque um par estéreo que se cancela em mono ficou de fora. O `sword_clash_1` é o choque mais forte e o que soa mais tempo, depois do corte do silêncio. O `sword_10` é o único longo que começa cedo: o `sword_9`, que a pesquisa também propôs, fica quase mudo nos primeiros 400 ms.
+- **Os níveis:** nove repetem, som por som, os ganhos do `GAINS_DB` do `probe_audio.gd` da sonda da rodada 2, um arquivo fora do repositório, em `../netfox-sonda/sonda/` (F-061 §6): o "whoosh" curto a −9 dB, o som longo a −8, o pisão a −3, o estalo da finta a −4, o "swish" a −5, o toque do parry a −10, a guarda a −14, o "tunk" a −6 e o "thud" a −3. O "clang" passou de +1 dB na sonda a 0 dB, o topo do bus, e segue o som mais forte (F-061 §1). Três são leituras novas: a armadura a −9 dB, o "thud" 6 dB abaixo, abafado; o agarrão a −3 dB, o nível do "thud", que a sonda tocava também na quebra que passava; e o tech a −4 dB, o nível do estalo da finta. Cada arquivo tem o pico em −1 dBFS, então o nível da tabela é o volume do som no bus.
+- **Quem toca o quê:** o "clang" toca uma vez por parry, em quem aparou, e não nos dois lados, como o flash; a mão da quebra não toca o "swish", como não desenha o arco; o "thud" abafado toma o lugar do "thud" quando o golpe pega na preparação do carregado; e a guarda só soa quando sobe do repouso, porque no blockstun ela fica alta ("A guarda e o tranco na tela").
+- **O começo do carregado:** 180 ms adentro do arquivo, onde o som sobe de −44 para −13 dB. O corte do import, a −50 dB, não tira essa entrada.
+- **A subida do carregado:** o tom vai de 0,8 a 1,25 do primeiro ao último tick da preparação, em linha reta, pelo tick exibido, como a pose da espada. É o `pitch_scale` do Godot, que acelera o som junto: uns 7,7 semitons em 700 ms.
+- **O fim do som da preparação:** quando o estado exibido sai da preparação, para o ativo, a finta ou o golpe levado, o som dela some em 60 ms, para não estalar. Os outros sons tocam até o fim.
+- **Onde o som mora:** no meio do corpo do lutador, e a posição dá a direção, esquerda ou direita, sem Doppler (DEC-0031 §4). O som não cai com a distância, também leitura v0 do Claude, sem fonte: no 1v1, os dois ficam perto da câmera; no 4v4, a queda com a distância volta à mesa.
+- **O sidechain:** em "musica" e em "ambiente", um compressor com o sidechain no "leitura": limiar −40 dB, razão 20:1, ataque de 20 µs, soltura de 100 ms e mistura de 0,75. O compressor do Godot baixa em proporção a quanto o token passa do limiar, e a mistura deixa um quarto da música sem compressão, então a queda fica em 12 dB com qualquer token, do mais alto ao mais baixo (20 log10 0,25 = −12 dB). Medido no motor: −20 dB antes, −32 durante e −20 depois, nos dois buses, com o token mais alto e com o mais baixo; a música volta em menos de meio segundo depois do fim do token. A sonda abaixou de 33 a 39 dB, demais (F-061 §4).
+- **O formato:** WAV mono de 16 bits na taxa original, 44,1 ou 48 kHz, com o Trim do import e a compressão QOA, o padrão do Godot (DEC-0031 §4; F-051 §5.3). O OGG dos pacotes foi decodificado pelo próprio Godot, sem ferramenta de fora.
+- **Sem tela:** o servidor e as rodadas do portão não carregam os sons nem criam player. A contagem segue, e a SyncTest do leve confere 12 sons apresentados para 12 eventos.
+- **Fica para depois:** a música e o ambiente, que têm os buses, vazios (fora do escopo da TASK-12.6); e, pela sequência que o orquestrador deu às tasks, não por uma decisão, os sons das manobras do movimento, que os mesmos pacotes podem servir, e o golpe que mata, com o KO (TASK-12.7).
 
 ### Onde o sinal mora
 
@@ -385,7 +419,7 @@ A tela que a DEC-0031 §8 promete a quem joga, com as escolhas do Arthur (F-161)
 
 ## Em aberto
 
-- O roxo da arma de longe sob deuteranopia; o som lido com fone (na filha do som, TASK-12.6); a pose com o boneco (F-063 §3), na filha do manequim (TASK-12.9), depois de as regras estarem jogáveis (DEC-0050).
+- O roxo da arma de longe sob deuteranopia; o som lido com fone, que o Arthur ouve no critério 6 da TASK-12.6 ("O som na tela"); a pose com o boneco (F-063 §3), na filha do manequim (TASK-12.9), depois de as regras estarem jogáveis (DEC-0050).
 - A Q-21 e a Q-25 fecharam no desenho do duelo (`combate.md`, "O parry" e "A quebra de guarda e o tech").
 - Q-09: o jitter da entrega, que a sonda viu e o simulador do netfox não tem (F-061 §3).
 - Q-13: a explicação da acrobacia no mundo do jogo, para a fase 1.

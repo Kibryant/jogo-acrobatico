@@ -4,7 +4,7 @@ title: 'A matriz de posição: o golpe que desce, a parede e o gancho sem mãos'
 status: Done
 assignee: []
 created_date: '2026-10-27 22:02'
-updated_date: '2026-12-08 15:51'
+updated_date: '2026-12-08 18:31'
 labels:
   - jogo
 milestone: m-2
@@ -58,7 +58,7 @@ Confirmadas pelo Arthur, cada uma pela recomendação do Claude (F-223 §2):
 <!-- DOD:BEGIN -->
 - [x] #1 Critérios de aceite verificados
 - [x] #2 Teste automatizado para toda regra do núcleo (core/)
-- [ ] #3 Diário da sessão escrito e glossário atualizado
+- [x] #3 Diário da sessão escrito e glossário atualizado
 - [x] #4 Mudanças registradas em docs/mudancas.md
 <!-- DOD:END -->
 

@@ -1,0 +1,101 @@
+[gd_resource type="Resource" script_class="SoundsData" format=3]
+
+[ext_resource type="Script" path="res://data/sounds_data.gd" id="1_snds0"]
+[ext_resource type="Script" path="res://data/sound_data.gd" id="2_sond0"]
+[ext_resource type="AudioStream" path="res://assets/third_party/starninjas/sword_sound_effects/sword_4.wav" id="3_whoosh"]
+[ext_resource type="AudioStream" path="res://assets/third_party/starninjas/sword_sound_effects/sword_10.wav" id="4_rising"]
+[ext_resource type="AudioStream" path="res://assets/third_party/kenney/impact_sounds/impact_wood_heavy_002.wav" id="5_stomp"]
+[ext_resource type="AudioStream" path="res://assets/third_party/starninjas/sword_sound_effects/sword_6.wav" id="6_swish"]
+[ext_resource type="AudioStream" path="res://assets/third_party/kenney/rpg_audio/cloth_2.wav" id="7_raise"]
+[ext_resource type="AudioStream" path="res://assets/third_party/kenney/impact_sounds/impact_metal_light_002.wav" id="8_touch"]
+[ext_resource type="AudioStream" path="res://assets/third_party/kenney/rpg_audio/metal_latch.wav" id="9_snap"]
+[ext_resource type="AudioStream" path="res://assets/third_party/kenney/impact_sounds/impact_punch_medium_000.wav" id="10_thud"]
+[ext_resource type="AudioStream" path="res://assets/third_party/kenney/impact_sounds/impact_soft_medium_002.wav" id="11_muffled"]
+[ext_resource type="AudioStream" path="res://assets/third_party/kenney/impact_sounds/impact_plate_heavy_003.wav" id="12_tunk"]
+[ext_resource type="AudioStream" path="res://assets/third_party/starninjas/sword_sound_effects/sword_clash_1.wav" id="13_clang"]
+[ext_resource type="AudioStream" path="res://assets/third_party/kenney/impact_sounds/impact_punch_heavy_004.wav" id="14_thump"]
+[ext_resource type="AudioStream" path="res://assets/third_party/kenney/rpg_audio/belt_handle_1.wav" id="15_tech"]
+
+[sub_resource type="Resource" id="Resource_light_windup"]
+script = ExtResource("2_sond0")
+stream = ExtResource("3_whoosh")
+volume_db = -9.0
+
+[sub_resource type="Resource" id="Resource_charged_windup"]
+script = ExtResource("2_sond0")
+stream = ExtResource("4_rising")
+volume_db = -8.0
+start_ms = 180
+pitch_start = 0.8
+pitch_end = 1.25
+
+[sub_resource type="Resource" id="Resource_guard_break_windup"]
+script = ExtResource("2_sond0")
+stream = ExtResource("5_stomp")
+volume_db = -3.0
+
+[sub_resource type="Resource" id="Resource_swing"]
+script = ExtResource("2_sond0")
+stream = ExtResource("6_swish")
+volume_db = -5.0
+
+[sub_resource type="Resource" id="Resource_guard_raise"]
+script = ExtResource("2_sond0")
+stream = ExtResource("7_raise")
+volume_db = -14.0
+
+[sub_resource type="Resource" id="Resource_parry_window"]
+script = ExtResource("2_sond0")
+stream = ExtResource("8_touch")
+volume_db = -10.0
+
+[sub_resource type="Resource" id="Resource_feint"]
+script = ExtResource("2_sond0")
+stream = ExtResource("9_snap")
+volume_db = -4.0
+
+[sub_resource type="Resource" id="Resource_hit"]
+script = ExtResource("2_sond0")
+stream = ExtResource("10_thud")
+volume_db = -3.0
+
+[sub_resource type="Resource" id="Resource_armor_hit"]
+script = ExtResource("2_sond0")
+stream = ExtResource("11_muffled")
+volume_db = -9.0
+
+[sub_resource type="Resource" id="Resource_block"]
+script = ExtResource("2_sond0")
+stream = ExtResource("12_tunk")
+volume_db = -6.0
+
+[sub_resource type="Resource" id="Resource_parry"]
+script = ExtResource("2_sond0")
+stream = ExtResource("13_clang")
+volume_db = 0.0
+
+[sub_resource type="Resource" id="Resource_grab"]
+script = ExtResource("2_sond0")
+stream = ExtResource("14_thump")
+volume_db = -3.0
+
+[sub_resource type="Resource" id="Resource_tech"]
+script = ExtResource("2_sond0")
+stream = ExtResource("15_tech")
+volume_db = -4.0
+
+[resource]
+script = ExtResource("1_snds0")
+light_windup = SubResource("Resource_light_windup")
+charged_windup = SubResource("Resource_charged_windup")
+guard_break_windup = SubResource("Resource_guard_break_windup")
+swing = SubResource("Resource_swing")
+guard_raise = SubResource("Resource_guard_raise")
+parry_window = SubResource("Resource_parry_window")
+feint = SubResource("Resource_feint")
+hit = SubResource("Resource_hit")
+armor_hit = SubResource("Resource_armor_hit")
+block = SubResource("Resource_block")
+parry = SubResource("Resource_parry")
+grab = SubResource("Resource_grab")
+tech = SubResource("Resource_tech")

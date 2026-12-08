@@ -1,0 +1,27 @@
+StarNinjas, "20 Sword Sound Effects (Attacks and Clashes)"
+https://opengameart.org/content/20-sword-sound-effects-attacks-and-clashes
+
+Este arquivo é do Jogo Acrobático, não do autor: os dois zips do pacote não trazem arquivo de
+licença (F-225 §2), e a política de assets pede a licença dentro da pasta do pack (DEC-0029 §3).
+
+A licença, como a página a mostra, conferida na origem em 05/12/2026 (F-225 §2) e de novo em
+08/12/2026, o dia do download:
+
+    License(s): CC0
+    http://creativecommons.org/publicdomain/zero/1.0/
+
+    Copyright/Attribution Notice: "Credit is appreciated, thanks! (Just put a link to my OGA
+    profile) I'd also appreciate if you could show me the projects you use these in!"
+
+O crédito é um pedido do autor, não uma condição da CC0; o assets/CREDITS.md cita o perfil dele
+mesmo assim: https://opengameart.org/users/starninjas
+
+Os zips, baixados em 08/12/2026:
+
+    https://opengameart.org/sites/default/files/sword_-_starninjas_1.zip
+    149.512 bytes, sha256 87a1fe1cfeee5f282fe06a7a9c25ab9ebf24b7674fe19171b7f2762dffb628c1
+
+    https://opengameart.org/sites/default/files/sword_clash_-_starninjas_0.zip
+    144.575 bytes, sha256 f363c80ea1627548d336370750651b0d2d092978148ecfb3642717c2efb54b6b
+
+O que entrou e como foi modificado está na linha do pack no assets/CREDITS.md.

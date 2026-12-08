@@ -1,5 +1,5 @@
 ---
-revisado_em: 2026-10-28
+revisado_em: 2026-12-08
 fontes: [F-002, F-005, F-006, F-007, F-018, F-020, F-021, F-022, F-024, F-025, F-026, F-030, F-032, F-033, F-039, F-049, F-051, F-100, F-121, F-122, F-127, F-129, F-140, F-141, F-146, F-147, F-148, F-152, F-175, F-176]
 ---
 
@@ -181,6 +181,7 @@ stateDiagram-v2
 - **Combate em paralelo (fase 2):** um segundo modo, `action`, com NONE, WINDUP, ACTIVE e RECOVERY desde a TASK-12.1, BLOCK, HITSTUN e BLOCKSTUN desde a TASK-12.2 (DEC-0055), e PARRY, FEINT e PARRIED desde a TASK-12.3 (DEC-0056). O carregado usa as mesmas WINDUP, ACTIVE e RECOVERY do leve, com o golpe no `action_move`. PARRY é a postura, desde o aperto; ela acaba 12 ticks depois do contato que aparou, ou 39 depois do aperto. FEINT é a recuperação da finta, desde o aperto da guarda que cortou a preparação, por 12 ticks. PARRIED é o tranco de quem foi aparado, até o `stun_until_tick`, como o HITSTUN e o BLOCKSTUN. A fase troca pelo tempo do golpe, no `Combat.step`, e o tick em que ela começou fica no `action_since`, como o `mode_since`. Andar enquanto golpeia não multiplica estados: o movimento só lê a ação (DEC-0051 §5). "No ar ninguém se defende" vira uma regra entre os dois modos, e é ali que a matriz de posição da Q-14 vai morar (DEC-0050).
 - **Animação e efeito:** trocam no `NetworkTime.after_tick_loop`, comparando o modo desenhado com o do estado. Assim nunca tocam duas vezes num rollback. É o mesmo sinal que a `RewindableStateMachine` usa por dentro (`addons/netfox/network-time.gd`; `addons/netfox.extras/state-machine/rewindable-state-machine.gd`, commit `cf5189d`). Não existe barramento de eventos (F-007 §8).
 - **Os sinais das manobras** são os primeiros assim (TASK-10.4): o `ManeuverCues` (`fighter/maneuver_cues.gd`), criado pelo `Match`, lê o estado exibido depois de cada laço de ticks e toca a baforada do pulo duplo e o rastro do dash uma vez por chave (lutador, tipo, carimbo): o `double_jump_tick`, e o `dash_tick` enquanto o modo é `DASH`. Desde a TASK-10.5, a marca do pulo da parede, um disco em pé na parede, pelo `wall_jump_tick`, durante o voo que ele começou (`AIR` desde o carimbo). Desde a TASK-10.6, o cabo do gancho, uma linha opaca de 3 cm do ombro exibido à ponta, pelo `grapple_fired_tick` enquanto o cabo está no ar, e o rastro curto da puxada, pelo `mode_since` enquanto o modo é `GRAPPLE` (`visual-e-audio.md`, "O gancho na tela"). A chave que já tocou não toca de novo quando o rollback refaz o tick, e o sinal nunca se desfaz (DEC-0031 §6). Ele também conta os eventos que os ticks novos produzem, e a SyncTest exige que os sinais apresentados sejam iguais aos eventos (`rede.md` §4).
+- **Os sons dos tokens** seguem o mesmo molde (TASK-12.6): o `TokenSounds` (`fighter/token_sounds.gd`), criado pelo `Match` ao lado do `ManeuverCues`, lê o estado exibido depois de cada laço de ticks e toca o som de cada estado da tabela dos tokens uma vez por chave (lutador, tipo, carimbo): a preparação, o ativo, a guarda subindo, a postura do parry e a finta pelo tick em que começaram, e os impactos pelo carimbo, como os sinais (`visual-e-audio.md`, "O som na tela"). Os sons vêm de um Resource, `data/sounds_v0.tres`, e cada um toca num player próprio, um `AudioStreamPlayer3D` no corpo do lutador, no bus "leitura": o Godot corta a voz mais velha de um player e não tem prioridade, então um player por som nunca é cortado (DEC-0031 §4). O som da preparação segue a preparação pelo tick exibido, como a pose da espada: o tom do carregado sobe, e ele some quando ela acaba. Só o PC com tela carrega os sons e cria players; o servidor e as rodadas sem tela contam a decisão de tocar, e a SyncTest exige os sons apresentados iguais aos eventos. Os buses ficam no `default_bus_layout.tres`, que o Godot carrega ao abrir: "musica" e "ambiente", cada um com um compressor em sidechain no "leitura", que os baixa 12 dB enquanto um token toca.
 - **Por que não a `RewindableStateMachine`:** ela é plana, grava só o nome do estado e põe a regra num nó por estado (`addons/netfox.extras/state-machine/rewindable-state-machine.gd`, commit `cf5189d`). A regra presa em nó também não acompanharia o núcleo se ele mudasse de linguagem (DEC-0020).
 
 ## O tempo e a física no estado (DEC-0022)
@@ -218,6 +219,7 @@ flowchart TB
   match --> hud["Hud<br/>só com tela: a stamina, o modo, as recargas<br/>do dash e do gancho e a mira"]
   match --> options["OptionsScreen<br/>só com tela: o Esc abre as teclas,<br/>a sensibilidade e a escala (TASK-10.9)"]
   match --> cues["ManeuverCues<br/>os sinais das manobras; desenham só com tela"]
+  match --> sounds["TokenSounds<br/>os sons dos tokens no bus leitura; tocam só com tela"]
 ```
 
 O **HUD** só existe com tela. O `Match.watch` o cria para o lutador de quem joga quando o `DisplayServer` não é o `headless`, a mesma conferência da `Main`; o servidor dedicado e as rodadas sem tela, como o portão, nunca o criam. A cada quadro ele lê o estado exibido e o tick do netfox e calcula a barra pelo `Stamina.at`, sem timer próprio, então um rollback que reescreve o estado reescreve a barra junto (F-051 §3.4; TASK-10.2). Desde a TASK-10.4, ele mostra também o arco da recarga do dash, com os décimos de segundo que faltam, calculados do `dash_tick` e do tick (`visual-e-audio.md`). Na TASK-10.5, o modo ganhou o texto da corrida na parede, "Na parede" (`HUD_MODE_WALL_RUN`). Na TASK-10.6, ganhou o da puxada, "No gancho" (`HUD_MODE_GRAPPLE`), a linha da recarga do gancho acima da do dash, com o mesmo anel e os décimos calculados do `grapple_end_tick`, e a mira no centro da tela. A mira lança um raio só da tela, do ponto O exibido, pela câmera que o `Match` entrega ao HUD no `watch` e no `view`, e ganha o ponto quando o Q prenderia agora; o anel fica onde o raio se projeta na tela, o centro com a câmera livre (DEC-0045; TASK-10.11). Ela lê `Movement.can_grapple` e `Movement.in_reach` e nunca escreve o estado (`visual-e-audio.md`, "O gancho na tela").
@@ -237,7 +239,8 @@ common/         código compartilhado
 data/           os .tres e as classes deles (movement_data.gd e movement_v0.tres)
 assets/         arte e áudio, no LFS, com CREDITS.md
 addons/         gdUnit4 e o netfox (core, extras e internals; DEC-0023)
-fighter/        a cena do lutador, o FighterInput, o CameraRig, os sinais das manobras e o bot de teste
+fighter/        a cena do lutador, o FighterInput, o CameraRig, os sinais das manobras, os sons dos
+                tokens e o bot de teste
 arena/          a arena e os blocos
 match/          a partida
 main/           a Main, os argumentos, o arquivo de parada e a medição de fps
@@ -247,7 +250,7 @@ test/           espelha o código: test/core/fighter/...; a referência em test/
 tools/          o portão, as checagens e os scripts de rede, de build e de release
 ```
 
-Na raiz, o `Dockerfile` é a receita da imagem do servidor (DEC-0032 §1; `rede.md` §10).
+Na raiz, o `Dockerfile` é a receita da imagem do servidor (DEC-0032 §1; `rede.md` §10), e o `default_bus_layout.tres` guarda os buses de som, no caminho padrão que o Godot carrega ao abrir, sem linha no `project.godot` (DEC-0031 §4; TASK-12.6).
 
 O **jogador** é a pessoa; o **lutador** é o boneco, que também pode ser de um bot. É a diferença entre o invocador e o campeão no LoL.
 

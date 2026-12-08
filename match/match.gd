@@ -14,6 +14,7 @@ const MOVEMENT_DATA_PATH := "res://data/movement_v0.tres"
 const COMBAT_DATA_PATH := "res://data/combat_v0.tres"
 const CAMERA_DATA_PATH := "res://data/camera_v0.tres"
 const TOKENS_DATA_PATH := "res://data/tokens_v0.tres"
+const SOUNDS_DATA_PATH := "res://data/sounds_v0.tres"
 ## spawn_fighter() without a first tick: netfox picks it.
 const NO_TICK := -1
 ## spawn_fighter() without a node name: the match names the fighter.
@@ -77,6 +78,10 @@ var lights_dummy: Fighter
 ## The cues of every fighter's maneuvers, played once per event (DEC-0031 §6; TASK-10.4). They
 ## draw only with a screen, and count everywhere.
 var cues: ManeuverCues
+## The sounds of every fighter's combat tokens, played once per event on the "leitura" bus
+## (DEC-0031 §4 and §6; TASK-12.6). Only a PC with a screen loads sounds_v0.tres and plays them; the
+## dedicated server and the headless runs create no player, and the count goes on everywhere.
+var token_sounds: TokenSounds
 
 # The first tick of netfox's current tick loop.
 var _loop_first_tick := 0
@@ -120,6 +125,10 @@ func _ready() -> void:
 	cues.combat_data = combat_data
 	cues.tokens = tokens
 	add_child(cues)
+	token_sounds = TokenSounds.new()
+	if has_screen():
+		token_sounds.sounds = _load_sounds()
+	add_child(token_sounds)
 
 
 func _enter_tree() -> void:
@@ -171,6 +180,7 @@ func spawn_fighter(
 	fighters.append(fighter)
 	_by_slot[slot] = fighter
 	cues.watch(fighter)
+	token_sounds.watch(fighter)
 	return fighter
 
 
@@ -191,6 +201,7 @@ func remove_fighter(slot: int) -> void:
 	_by_slot.erase(slot)
 	fighters.erase(fighter)
 	cues.forget(fighter)
+	token_sounds.forget(fighter)
 	var attacks := attacking_dummy != null
 	if attacks and (attacking_dummy.dummy == fighter or attacking_dummy.target == fighter):
 		attacking_dummy.queue_free()
@@ -407,6 +418,12 @@ static func _load_tokens() -> TokensData:
 	var resource: Resource = load(TOKENS_DATA_PATH)
 	assert(resource is TokensData, "%s must load as a TokensData" % TOKENS_DATA_PATH)
 	return resource as TokensData
+
+
+static func _load_sounds() -> SoundsData:
+	var resource: Resource = load(SOUNDS_DATA_PATH)
+	assert(resource is SoundsData, "%s must load as a SoundsData" % SOUNDS_DATA_PATH)
+	return resource as SoundsData
 
 
 static func _load_camera_data() -> CameraData:

@@ -4,7 +4,7 @@ title: 'A matriz de posição: o golpe que desce, a parede e o gancho sem mãos'
 status: In Progress
 assignee: []
 created_date: '2026-10-27 22:02'
-updated_date: '2026-12-07 13:00'
+updated_date: '2026-12-08 15:34'
 labels:
   - jogo
 milestone: m-2
@@ -41,17 +41,17 @@ Confirmadas pelo Arthur, cada uma pela recomendação do Claude (F-223 §2):
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 Quando o jogador aperta o leve no ar, o golpe sai com o arco inclinado 45° para baixo, e pousar durante o ativo ou a recuperação não o corta.
-- [ ] #2 Quando o jogador aperta o carregado, a quebra, a guarda ou o parry no ar, nada sai, e o aperto espera na vaga do buffer pelos 150 ms.
-- [ ] #3 Quando um golpe toca quem está no ar, ele pega sem defesa possível, o tranco começa e o corpo segue a trajetória; a quebra não agarra quem está no ar.
-- [ ] #4 Quando o jogador está na corrida na parede ou na puxada do gancho, nenhum ataque nem defesa sai, e o aperto espera na vaga.
-- [ ] #5 Quando um golpe toca quem está na corrida na parede, a corrida acaba e o corpo cai no ar com o tranco; quando toca quem está na puxada, o gancho solta com o tranco e a recarga conta da soltura.
-- [ ] #6 Quando a cena da matriz roda na SyncTest com o rollback de 7 ticks, com um golpe no ar, um na parede e um na puxada, nenhum campo diverge.
-- [ ] #7 Quando o Arthur joga com o `--dummy=lights`, ele pula da parede e dá o golpe que desce no boneco, e leva um golpe na parede e na puxada para sentir o preço.
-- [ ] #8 Quando o jogador dá o leve no ar, outro leve no ar só sai depois do próximo pulo: o pulo do chão ou a queda de uma beirada, o pulo duplo, o pulo da parede ou a soltura do gancho dão um golpe cada, e o aperto antes disso espera na vaga do buffer pelos 150 ms (DEC-0053).
-- [ ] #9 Quando o jogador pula da parede e aperta o leve, o golpe que desce sai no voo do pulo da parede; quando solta o gancho e aperta, sai no voo da soltura; e nenhum dos dois sai durante a corrida na parede nem durante a puxada (DEC-0053).
-- [ ] #10 Quando o jogador dá o golpe que desce, a espada e o rastro mostram a lâmina 45° abaixo da mão em cada fase, e a queda da parede e a soltura pelo golpe se veem no tick em que acontecem (F-139).
-- [ ] #11 Quando o corpo encosta numa parede com um golpe em curso, numa postura, no tranco ou preso no agarrão, a corrida não começa; ela começa quando as mãos se soltam, se o corpo ainda estiver encostado e com a velocidade de entrada (F-223 para o golpe em curso; DEC-0061 para o resto).
+- [x] #1 Quando o jogador aperta o leve no ar, o golpe sai com o arco inclinado 45° para baixo, e pousar durante o ativo ou a recuperação não o corta.
+- [x] #2 Quando o jogador aperta o carregado, a quebra, a guarda ou o parry no ar, nada sai, e o aperto espera na vaga do buffer pelos 150 ms.
+- [x] #3 Quando um golpe toca quem está no ar, ele pega sem defesa possível, o tranco começa e o corpo segue a trajetória; a quebra não agarra quem está no ar.
+- [x] #4 Quando o jogador está na corrida na parede ou na puxada do gancho, nenhum ataque nem defesa sai, e o aperto espera na vaga.
+- [x] #5 Quando um golpe toca quem está na corrida na parede, a corrida acaba e o corpo cai no ar com o tranco; quando toca quem está na puxada, o gancho solta com o tranco e a recarga conta da soltura.
+- [x] #6 Quando a cena da matriz roda na SyncTest com o rollback de 7 ticks, com um golpe no ar, um na parede e um na puxada, nenhum campo diverge.
+- [x] #7 Quando o Arthur joga com o `--dummy=lights`, ele pula da parede e dá o golpe que desce no boneco, e leva um golpe na parede e na puxada para sentir o preço.
+- [x] #8 Quando o jogador dá o leve no ar, outro leve no ar só sai depois do próximo pulo: o pulo do chão ou a queda de uma beirada, o pulo duplo, o pulo da parede ou a soltura do gancho dão um golpe cada, e o aperto antes disso espera na vaga do buffer pelos 150 ms (DEC-0053).
+- [x] #9 Quando o jogador pula da parede e aperta o leve, o golpe que desce sai no voo do pulo da parede; quando solta o gancho e aperta, sai no voo da soltura; e nenhum dos dois sai durante a corrida na parede nem durante a puxada (DEC-0053).
+- [x] #10 Quando o jogador dá o golpe que desce, a espada e o rastro mostram a lâmina 45° abaixo da mão em cada fase, e a queda da parede e a soltura pelo golpe se veem no tick em que acontecem (F-139).
+- [x] #11 Quando o corpo encosta numa parede com um golpe em curso, numa postura, no tranco ou preso no agarrão, a corrida não começa; ela começa quando as mãos se soltam, se o corpo ainda estiver encostado e com a velocidade de entrada (F-223 para o golpe em curso; DEC-0061 para o resto).
 <!-- AC:END -->
 
 ## Definition of Done
@@ -61,3 +61,9 @@ Confirmadas pelo Arthur, cada uma pela recomendação do Claude (F-223 §2):
 - [ ] #3 Diário da sessão escrito e glossário atualizado
 - [ ] #4 Mudanças registradas em docs/mudancas.md
 <!-- DOD:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Critérios 7 e 10: o Arthur jogou 1 min 20 s no --dummy=lights (sozinho-20261208-122514), levou o golpe na corrida na parede (tick 1.543) e na puxada (tick 2.463), deu 5 golpes que descem e aprovou: "gostei demais, deu bom" (F-228). Os outros nove, pelo revisor da rodada 3, com o portão verde (2.861 casos).
+<!-- SECTION:NOTES:END -->

@@ -1,5 +1,5 @@
 ---
-revisado_em: 2026-12-07
+revisado_em: 2026-12-08
 fontes: [F-001, F-002, F-005, F-007, F-012, F-013, F-020, F-021, F-025, F-026, F-028, F-029, F-030, F-032, F-038, F-039, F-044, F-045, F-046, F-050, F-051, F-052, F-053, F-056, F-058, F-061, F-066, F-068, F-069, F-070, F-073, F-078, F-079, F-080, F-081, F-083, F-085, F-086, F-087, F-088, F-090, F-091, F-093, F-094, F-095, F-097, F-100, F-112, F-121, F-122, F-129, F-135, F-141, F-146, F-147, F-148, F-152, F-158, F-161, F-165, F-166, F-167, F-169, F-170, F-172, F-173, F-174, F-175, F-176, F-191, F-192]
 ---
 
@@ -297,9 +297,13 @@ A linguagem ubíqua do jogo (DEC-0004, regra 5): o mesmo termo na conversa, no d
 | Projeto aberto | Código público com uma licença que deixa outros usarem, mudarem e mandarem PR. O mantenedor decide o que entra no merge, como no próprio Godot (F-058) | — | — |
 | Orçamento de vértices | Quantos vértices um lutador pode ter no detalhe máximo para 16 lutadores caberem no piso de 60 fps. O valor v0 é 10 mil, com a arma, e LOD a distância (DEC-0030 §6; F-056 §6) | vértices | — |
 | Marca do ativo | O trecho de um clipe em que o golpe pega, marcado à mão. O clipe de biblioteca não traz a marca; no `Sword_Regular_A`, ela fica de 46% a 69% do clipe (F-056 §4) | % do clipe | — |
-| Sinal da manobra | O efeito que a tela mostra uma vez quando uma manobra aparece no estado exibido: o rastro do dash e a baforada do pulo duplo. Toca pela chave do evento (lutador, tipo, carimbo), nunca de novo na re-simulação, e só desenha com tela; o som espera um pacote com licença (DEC-0031 §6; DEC-0029; TASK-10.4) | — | `ManeuverCues` |
+| Sinal da manobra | O efeito que a tela mostra uma vez quando uma manobra aparece no estado exibido: o rastro do dash e a baforada do pulo duplo. Toca pela chave do evento (lutador, tipo, carimbo), nunca de novo na re-simulação, e só desenha com tela; o som das manobras do movimento ficou fora da TASK-12.6, que trouxe o dos tokens do combate (DEC-0031 §6; DEC-0029; TASK-10.4) | — | `ManeuverCues` |
 | Chave do evento | O nome de um acontecimento do combate que a tela apresenta uma vez só, por exemplo "ativo do ataque 542": a tela compara o estado exibido com o último que apresentou e toca o som ou o efeito de cada chave nova. Cobre o nó próprio, o oponente espelhado e o veredito que nasce num tick refeito, onde o `is_fresh` do netfox não chega (F-061 §2). Como a `key` de uma lista no React: reaplicar o mesmo estado não cria evento | — | `present()`, `_cued` |
 | Pack de terceiros | Um conjunto de assets de uma fonte de fora, numa pasta `assets/third_party/<fonte>/<pack>/` com o arquivo de licença dentro e uma linha no `CREDITS.md`; sem os dois, o portão derruba (DEC-0029) | — | `assets/third_party` |
+| Som do token | O terceiro canal de um token de leitura: o som que um estado do combate toca uma vez, pela chave do evento, quando aparece pela primeira vez no estado exibido, no bus "leitura". A preparação, o ativo, a guarda subindo, a postura do parry e a finta tocam pelo tick em que começaram; os impactos, pelo carimbo. Só toca com tela, e conta sempre (DEC-0031 §4 e §6; `visual-e-audio.md`, "O som na tela"; TASK-12.6) | dB | `TokenSounds`, `data/sounds_v0.tres` |
+| Sidechain | Um compressor num bus que escuta outro: quando o bus "leitura" toca, a música e o ambiente baixam uns 12 dB e voltam depois que o token acaba. Como o rádio que baixa a música quando o locutor fala; em inglês, "ducking" (DEC-0031 §4; `visual-e-audio.md`, "O som na tela") | dB | `AudioEffectCompressor.sidechain`, `default_bus_layout.tres` |
+| Subida de tom | O som da preparação do carregado sobe de tom do primeiro ao último tick dela, pelo tick exibido, como a pose da espada: o "som longo, subindo" que avisa o carregado desde o tick 0. O tom acelera o som junto, como uma fita tocada mais rápido (DEC-0031 §1; `visual-e-audio.md`, "O som na tela") | — | `pitch_scale`, `pitch_start`, `pitch_end` |
+| Trim | O corte do silêncio do começo e do fim de um som no import do Godot, abaixo de −50 dB, para o som começar no tick do evento, e não depois dele (F-051 §5.3; DEC-0031 §4) | dB | `edit/trim` no `.import` |
 
 ## Infraestrutura
 

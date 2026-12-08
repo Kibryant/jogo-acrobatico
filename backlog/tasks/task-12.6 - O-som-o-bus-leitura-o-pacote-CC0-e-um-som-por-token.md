@@ -1,10 +1,10 @@
 ---
 id: TASK-12.6
 title: 'O som: o bus leitura, o pacote CC0 e um som por token'
-status: Ready
+status: In Progress
 assignee: []
 created_date: '2026-10-27 22:02'
-updated_date: '2026-12-07 11:22'
+updated_date: '2026-12-08 16:05'
 labels:
   - jogo
 milestone: m-2

@@ -4,7 +4,7 @@ title: 'O som: o bus leitura, o pacote CC0 e um som por token'
 status: Done
 assignee: []
 created_date: '2026-10-27 22:02'
-updated_date: '2026-12-08 18:24'
+updated_date: '2026-12-08 18:31'
 labels:
   - jogo
 milestone: m-2
@@ -48,7 +48,7 @@ Confirmada pelo Arthur (F-224): as espadas e os choques do StarNinjas ("20 Sword
 <!-- DOD:BEGIN -->
 - [x] #1 Critérios de aceite verificados
 - [x] #2 Teste automatizado para toda regra do núcleo (core/)
-- [ ] #3 Diário da sessão escrito e glossário atualizado
+- [x] #3 Diário da sessão escrito e glossário atualizado
 - [x] #4 Mudanças registradas em docs/mudancas.md
 <!-- DOD:END -->
 

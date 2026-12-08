@@ -4,7 +4,7 @@ title: A câmera centrada vira o padrão
 status: Done
 assignee: []
 created_date: '2026-11-18 17:46'
-updated_date: '2026-12-05 18:49'
+updated_date: '2026-12-08 18:31'
 labels: []
 dependencies: []
 parent_task_id: TASK-12
@@ -43,7 +43,7 @@ Confirmada pelo Arthur (F-222): `camera_v0.tres` e `movement_v0.tres` passam a t
 <!-- DOD:BEGIN -->
 - [x] #1 Critérios de aceite verificados
 - [x] #2 Teste automatizado para toda regra do núcleo (core/)
-- [ ] #3 Diário da sessão escrito e glossário atualizado
+- [x] #3 Diário da sessão escrito e glossário atualizado
 - [x] #4 Mudanças registradas em docs/mudancas.md
 <!-- DOD:END -->
 

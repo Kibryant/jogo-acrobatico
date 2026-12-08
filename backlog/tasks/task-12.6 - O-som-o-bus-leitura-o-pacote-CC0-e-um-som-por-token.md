@@ -1,10 +1,10 @@
 ---
 id: TASK-12.6
 title: 'O som: o bus leitura, o pacote CC0 e um som por token'
-status: In Progress
+status: Done
 assignee: []
 created_date: '2026-10-27 22:02'
-updated_date: '2026-12-08 16:05'
+updated_date: '2026-12-08 18:24'
 labels:
   - jogo
 milestone: m-2
@@ -36,18 +36,24 @@ Confirmada pelo Arthur (F-224): as espadas e os choques do StarNinjas ("20 Sword
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 Quando um pacote CC0 entra, ele fica em `assets/third_party/<fonte>/<pack>/` com a licença ao lado e a linha no `CREDITS.md`, e o passo dos assets do portão passa (DEC-0029).
-- [ ] #2 Quando cada estado da tabela dos tokens aparece pela primeira vez no estado exibido, o som dele toca uma vez, pela chave do evento, no bus "leitura"; a re-simulação não o toca de novo.
-- [ ] #3 Quando um som do bus "leitura" toca, a música e o ambiente baixam uns 12 dB pelo sidechain e voltam depois (DEC-0031 §4).
-- [ ] #4 Quando o jogo roda sem tela, nenhum player de som é criado, e o portão segue sem linha ERROR.
-- [ ] #5 Quando a cena do leve roda na SyncTest, os sons apresentados são tantos quanto os eventos, como os sinais visuais.
-- [ ] #6 Quando o Arthur joga com fone, ele diz o que ouviu de cada golpe: o "whoosh", o som longo do carregado, o "clang" do parry e o "thud" (F-063 §3, o canal que faltou).
+- [x] #1 Quando um pacote CC0 entra, ele fica em `assets/third_party/<fonte>/<pack>/` com a licença ao lado e a linha no `CREDITS.md`, e o passo dos assets do portão passa (DEC-0029).
+- [x] #2 Quando cada estado da tabela dos tokens aparece pela primeira vez no estado exibido, o som dele toca uma vez, pela chave do evento, no bus "leitura"; a re-simulação não o toca de novo.
+- [x] #3 Quando um som do bus "leitura" toca, a música e o ambiente baixam uns 12 dB pelo sidechain e voltam depois (DEC-0031 §4).
+- [x] #4 Quando o jogo roda sem tela, nenhum player de som é criado, e o portão segue sem linha ERROR.
+- [x] #5 Quando a cena do leve roda na SyncTest, os sons apresentados são tantos quanto os eventos, como os sinais visuais.
+- [x] #6 Quando o Arthur joga com fone, ele diz o que ouviu de cada golpe: o "whoosh", o som longo do carregado, o "clang" do parry e o "thud" (F-063 §3, o canal que faltou).
 <!-- AC:END -->
 
 ## Definition of Done
 <!-- DOD:BEGIN -->
-- [ ] #1 Critérios de aceite verificados
-- [ ] #2 Teste automatizado para toda regra do núcleo (core/)
+- [x] #1 Critérios de aceite verificados
+- [x] #2 Teste automatizado para toda regra do núcleo (core/)
 - [ ] #3 Diário da sessão escrito e glossário atualizado
-- [ ] #4 Mudanças registradas em docs/mudancas.md
+- [x] #4 Mudanças registradas em docs/mudancas.md
 <!-- DOD:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+O som entrou no jogo: cada token do combate toca o seu som uma vez, pela chave do evento, no bus leitura, e nunca de novo na re-simulação (DEC-0031). São 13 sons CC0 dos pacotes que o Arthur escolheu (F-224), 4 da StarNinjas e 9 da Kenney, com a licença ao lado e a linha no CREDITS.md (DEC-0029). A música e o ambiente baixam 12 dB pelo sidechain, e o carregado sobe o tom na preparação. Os volumes, a subida do tom e os tempos do sidechain são leituras v0 do Claude (DEC-0017). O núcleo ganhou Combat.guard_raised_from_rest para o som da guarda. O Arthur jogou 6 min 21 s de fone e aprovou: "Todos os barulhos ali eu ouvi certinho" (F-230 §1). O som do golpe que mata entra com o KO, na TASK-12.7. O critério 3 da DoD, o diário, fica para o fim da sessão 25.
+<!-- SECTION:FINAL_SUMMARY:END -->

@@ -453,7 +453,7 @@ func test_dummy_values_that_do_not_fit_are_one_error_each() -> void:
 		assert_int(parsed.errors.size()).override_failure_message(message).is_equal(1)
 		assert_bool(parsed.dummy_only_guard_breaks).override_failure_message(message).is_false()
 	assert_str(_parse(["--dummy=no"]).errors[0]).is_equal(
-		"--dummy is on, off, guard_break or block, not no"
+		"--dummy is on, off, guard_break, block or lights, not no"
 	)
 	var watched := _parse(["--watch=x.replay", "--dummy=guard_break"], EDITOR_BUILD, WITH_SCREEN)
 	assert_int(watched.errors.size()).is_equal(1)

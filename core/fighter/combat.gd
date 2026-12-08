@@ -9,9 +9,11 @@
 #    on a fighter standing on the floor or in the dash without striking, which holds it GRABBED
 #    and stamps grabbed_tick, and a grab of anyone else does nothing (DEC-0058 §3 and §4); parried,
 #    a parryable move in the stance's window with the attacker in front, which stamps parry_tick and
-#    nothing else; blocked, with the guard up, the attacker in front and the stamina to pay;
-#    armored, a move that does not break armor against the windup of a move with armor, the damage
-#    and the hurt stamp with no stun and no freeze; or taken; a block or a hit is a stun and a
+#    nothing else; blocked, with the guard up, the attacker in front and the stamina to pay; in
+#    the air, on a wall or in the pull nobody parries nor blocks (Movement.is_airborne; combate.md,
+#    "A matriz no tick": "No ar ninguém se defende"; DEC-0061 §5); armored, a move that does not
+#    break armor against the windup of a move with armor, the damage and the hurt stamp with no
+#    stun and no freeze; or taken; a block or a hit is a stun and a
 #    hitstop from the contact (DEC-0055 §3). Then the attacker's side: the photo shows the result of
 #    its own contact of two ticks ago, a grab, a parry, a hit or a block, and it freezes from now
 #    for that result's hitstop: a hit or a block moves its swing's clock forward by as much
@@ -37,16 +39,18 @@
 #    (DEC-0051 §4; DEC-0056 §6; DEC-0058 §7). The tech's press counts here, on the first tick that
 #    is not frozen, free, whatever else the slot holds, and never enters it (DEC-0058 §5); the move
 #    or the parry in the slot fires standing on the floor, from rest or from the guard, which drops,
-#    with the bar able to pay: the light and the guard break pay on their fire, the charged needs
-#    its cost and pays nothing yet, the parry pays on its fire;
+#    with the bar able to pay and no cable of the grapple in the air: the light and the guard break
+#    pay on their fire, the charged needs its cost and pays nothing yet, the parry pays on its fire.
+#    The light fires in the AIR mode too, as the strike that descends, when the flight has its
+#    strike: the impulse newer than the last strike (combate.md, "A matriz no tick"; DEC-0061);
 # 8. the swing's direction follows the camera on every tick of the windup, through the move's
 #    convergence: from the body's axis to the point of the aim line that far from it, the camera's
 #    yaw turned by Aim.swing_yaw, 23,58° to the right for the sword and 41,81° for the guard break's
 #    hand with the v0 (combate.md, "A espada na mira"; DEC-0057 §2; DEC-0058 §2);
-# 9. on an active tick, the slice of that tick, flat, vertical or the hand's, against every other
-#    fighter of the photo, in name order, until the swing has its one contact (Q-26); a fighter the
-#    photo shows on an invulnerable tick of its dash is passed over, and the move stays live
-#    (DEC-0058 §6).
+# 9. on an active tick, the slice of that tick, flat, tilted, vertical or the hand's, against
+#    every other fighter of the photo, in name order, until the swing has its one contact (Q-26); a
+#    fighter the photo shows on an invulnerable tick of its dash is passed over, and the move stays
+#    live (DEC-0058 §6).
 class_name Combat
 extends RefCounted
 
@@ -200,12 +204,16 @@ static func _take_contacts(
 			continue
 		var attack: AttackConfig = combat.attacks[other.contact_move]
 		var contact := other.contact_tick
+		# In the air nobody defends: the state the contact tick left decides (DEC-0055 §3), so the
+		# guard of the tick the body left the floor and a stance or a blockstun carried off a ledge
+		# are worth nothing; the armor is the move's, not a defense, and stays (DEC-0061 §5).
+		var defends := not Movement.is_airborne(next.mode)
 		if attack.grab:
 			if grabbable(next):
 				_grabbed(next, combat, contact)
-		elif _parries(next, feet, entry.feet, attack, combat, contact):
+		elif defends and _parries(next, feet, entry.feet, attack, combat, contact):
 			next.parry_tick = contact
-		elif _blocks(next, feet, entry.feet, attack, combat, config, contact):
+		elif defends and _blocks(next, feet, entry.feet, attack, combat, config, contact):
 			_block(next, attack, config, contact)
 		elif _armored(next, attack, combat):
 			_armor(next, attack, contact)
@@ -640,7 +648,8 @@ static func _can_guard(next: FighterState) -> bool:
 # DEC-0058 §7). The light, the charged, the guard break and the parry are written in that order,
 # then the movement's presses over them, and the slot's expiry; a move or the parry fires only from
 # the slot, so a press refused now waits there for its 150 ms. The tech counts first, apart from
-# the slot (_tech).
+# the slot (_tech). The light in the slot fires in the AIR mode as the strike that descends, which
+# stamps air_light_tick on its fire (combate.md, "A matriz no tick": "Um golpe por pulo").
 static func _take_press(
 	next: FighterState,
 	input: TickInput,
@@ -652,19 +661,30 @@ static func _take_press(
 	_tech(next, combat, tick)
 	var command := next.buffered_command
 	if command == FighterCommand.PARRY:
-		if not _can_start(next, combat.parry_stamina_cost, config, tick):
+		if not _stands_free(next) or not _can_pay(next, combat.parry_stamina_cost, config, tick):
 			return
 		next.action = FighterState.Action.PARRY
 		next.action_since = tick
 		next.action_move = &""
 		Stamina.spend(next, config, tick, combat.parry_stamina_cost)
 	elif combat.attacks.has(command):
-		var attack: AttackConfig = combat.attacks[command]
-		if not _can_start(next, attack.stamina_cost, config, tick):
+		# The light pressed in the AIR mode is the strike that descends; anything else starts
+		# standing on the floor.
+		var move := command
+		var placed := _stands_free(next)
+		if command == FighterCommand.LIGHT_ATTACK and next.mode == FighterState.Mode.AIR:
+			move = FighterCommand.AIR_LIGHT
+			placed = _strikes_from_the_air(next)
+		if not placed or not combat.attacks.has(move):
+			return
+		var attack: AttackConfig = combat.attacks[move]
+		if not _can_pay(next, attack.stamina_cost, config, tick):
 			return
 		next.action = FighterState.Action.WINDUP
 		next.action_since = tick
-		next.action_move = command
+		next.action_move = move
+		if move == FighterCommand.AIR_LIGHT:
+			next.air_light_tick = tick
 		if not attack.pays_on_release:
 			Stamina.spend(next, config, tick, attack.stamina_cost)
 	else:
@@ -690,25 +710,47 @@ static func _tech(next: FighterState, combat: CombatConfig, tick: int) -> void:
 
 
 # Standing on a floor of its own (GROUND, off any head; Movement.stands), with no swing, stance nor
-# stun in progress, the guard being no obstacle, and the bar holding cost (combate.md, "O leve no
-# tick": "Quando o leve sai"; "Quando o carregado sai"; "Quando o parry sai"; "Quando a quebra
-# sai"; DEC-0055 §2: "O leve sai da guarda"). The charged needs its cost on the bar to begin, though
-# it pays on release.
-static func _can_start(next: FighterState, cost: float, config: MovementConfig, tick: int) -> bool:
+# stun in progress, the guard being no obstacle, and no cable of the grapple in the air, flying or
+# pulling (combate.md, "O leve no tick": "Quando o leve sai"; "Quando o carregado sai"; "Quando o
+# parry sai"; "Quando a quebra sai"; DEC-0055 §2: "O leve sai da guarda"; "A matriz no tick": "Na
+# parede e na puxada, nada").
+static func _stands_free(next: FighterState) -> bool:
 	if next.mode != FighterState.Mode.GROUND or not Movement.stands(next):
 		return false
+	return _hands_free(next)
+
+
+# The strike that descends (combate.md, "A matriz no tick": "O golpe que desce" and "Um golpe por
+# pulo"; DEC-0053; DEC-0061 §8): in the AIR mode, a head included, with no swing, stance nor stun,
+# no cable in the air, and the flight's strike free: the last impulse newer than the last strike,
+# so several impulses with no strike between them give one.
+static func _strikes_from_the_air(next: FighterState) -> bool:
+	if next.mode != FighterState.Mode.AIR or not _hands_free(next):
+		return false
+	return next.impulse_tick > next.air_light_tick
+
+
+# No swing, stance, stun nor hold in progress, the guard being no obstacle, and no cable of the
+# grapple in the air: one committed mode at a time (movimento.md, "Gancho": "Tempo até prender").
+static func _hands_free(next: FighterState) -> bool:
 	var free := next.action == FighterState.Action.NONE
 	if not free and next.action != FighterState.Action.BLOCK:
 		return false
+	return next.grapple_fired_tick == FighterState.NEVER
+
+
+# The bar holds the cost: the charged needs its cost on the bar to begin, though it pays on release.
+static func _can_pay(next: FighterState, cost: float, config: MovementConfig, tick: int) -> bool:
 	return Stamina.at(next, config, tick) >= cost
 
 
 # Step 9: the slice of the k-th active tick, k from 1, against the others of the photo in name
 # order; the first it touches takes the swing's one contact, stamped on this state. A vertical cut
-# tests its slice in the plane of the swing's direction (Blade.cut_touches), and a move that grabs
-# its hand's part (Blade.hand_touches). A fighter the photo shows on an invulnerable tick of its
-# dash is not tested: the blade or the hand passes it without a stamp and stays live for the next
-# ticks of the active (dodges; DEC-0058 §6).
+# tests its slice in the plane of the swing's direction (Blade.cut_touches), a move that grabs
+# its hand's part (Blade.hand_touches), and the strike that descends its slice on the cone, by its
+# tilt; the shape is the fire's, so it stays tilted when it lands (DEC-0061 §4). A fighter the
+# photo shows on an invulnerable tick of its dash is not tested: the blade or the hand passes it
+# without a stamp and stays live for the next ticks of the active (dodges; DEC-0058 §6).
 static func _touch(
 	next: FighterState,
 	me: StringName,
@@ -758,6 +800,7 @@ static func _touch(
 				entry.feet,
 				combat,
 				config,
+				attack.tilt,
 			)
 		if touched:
 			next.contact_tick = tick

@@ -21,6 +21,11 @@ const ANY_NAME := ""
 ## In Sozinho, the slot of the player's fighter; the dummy (TASK-10.7) takes the next one.
 const PLAYER_SLOT := 0
 const DUMMY_SLOT := 1
+## The pair the dummy of --dummy=lights stands in the middle of: the east face of the first and the
+## west face of the second, 4 m apart (movimento.md, "Onde ficam na arena"; partida.md, "O boneco
+## que encadeia leves").
+const LIGHTS_PAIR_WEST := ^"Block3m"
+const LIGHTS_PAIR_EAST := ^"ParedeLonga"
 
 ## The movement numbers in the units of the paper. Set before the match enters the tree, they
 ## replace movement_v0.tres, which is then never loaded: the reference test plays its frozen copy
@@ -66,6 +71,9 @@ var bot: BotPlayer
 ## Sozinho's dummy that attacks (partida.md, "O boneco que ataca"; TASK-12.2); null unless
 ## let_dummy_attack().
 var attacking_dummy: AttackingDummy
+## Sozinho's dummy of --dummy=lights, placed and stamina-free (make_lights_dummy); null otherwise.
+## The replay's header says so, and a replay of the session places and arms it the same way.
+var lights_dummy: Fighter
 ## The cues of every fighter's maneuvers, played once per event (DEC-0031 §6; TASK-10.4). They
 ## draw only with a screen, and count everywhere.
 var cues: ManeuverCues
@@ -266,6 +274,7 @@ func let_dummy_attack(
 	target: Fighter,
 	only_guard_breaks := false,
 	holds_guard := false,
+	chains_lights := false,
 ) -> AttackingDummy:
 	var first_tick: int = dummy.synchronizer.spawn_tick
 	attacking_dummy = AttackingDummy.new(
@@ -275,9 +284,55 @@ func let_dummy_attack(
 		config.tickrate,
 		only_guard_breaks,
 		holds_guard,
+		chains_lights,
 	)
 	add_child(attacking_dummy)
 	return attacking_dummy
+
+
+# Sozinho's dummy of --dummy=lights (partida.md, "O boneco que encadeia leves"; F-223 §2; F-227 §1;
+# DEC-0061 §2), right after it spawns and before netfox records its first state: in the middle of
+# the 4 m pair between the Block3m and the ParedeLonga, 2,0 m from each face, and armed with this
+# match's combat numbers with every cost at 0, so it spends no stamina. A rule of the training
+# tool, never of the bot nor of whoever plays: it lives in this fighter's own configuration, never
+# in the core's rules. The replay's header carries it (ReplayFile.lights_dummy), so a replay places
+# and arms the same fighter the same way.
+func make_lights_dummy(dummy: Fighter) -> void:
+	dummy.position = lights_dummy_point(arena)
+	var free := CombatConfig.create(combat_data, config.tickrate)
+	for move: StringName in free.attacks:
+		var attack: AttackConfig = free.attacks[move]
+		attack.stamina_cost = 0.0
+		attack.block_stamina_cost = 0.0
+	free.parry_stamina_cost = 0.0
+	free.feint_stamina_cost = 0.0
+	dummy.arm(free, photo, tokens)
+	lights_dummy = dummy
+
+
+# The feet of the dummy of --dummy=lights in the arena: on the floor, halfway between the east face
+# of the Block3m and the west face of the ParedeLonga, level with the Block3m's middle, where the
+# two faces stand opposite each other (movimento.md, "Onde ficam na arena": "A face leste do
+# Block3m e a face oeste da ParedeLonga ficam a 4 m uma da outra"). Read from the arena's boxes.
+static func lights_dummy_point(on: Arena) -> Vector3:
+	var west := _box_of(on, LIGHTS_PAIR_WEST)
+	var east := _box_of(on, LIGHTS_PAIR_EAST)
+	var west_face := west.position.x + west.size.x
+	var east_face := east.position.x
+	return Vector3((west_face + east_face) / 2.0, 0.0, west.get_center().z)
+
+
+# The box of a body of the arena with one box shape, in the arena's space.
+static func _box_of(on: Arena, path: NodePath) -> AABB:
+	var body := on.get_node(path)
+	assert(body is Node3D, "the arena must have %s" % path)
+	var shape_node := body.get_node(^"Collision")
+	assert(shape_node is CollisionShape3D, "%s must have its Collision" % path)
+	var collision := shape_node as CollisionShape3D
+	assert(collision.shape is BoxShape3D, "%s must be a box" % path)
+	var size := (collision.shape as BoxShape3D).size
+	var centre := (body as Node3D).position + collision.position
+	return AABB(centre - size / 2.0, size)
 
 
 func _on_tick_loop_start() -> void:

@@ -17,7 +17,14 @@
 # the hitstop, before_move only fills the slot and plans nothing, and the node skips the engine and
 # after_move; in a stun or held by a grab, the stick reads as zero and no command fires; with the
 # guard, the floor's speed is the slow walk, and a command that fires drops the guard; and a hit or
-# a grab taken in the dash cuts it, which ends as it would on its own.
+# a grab taken in the dash cuts it, which ends as it would on its own. The position matrix
+# (combate.md, "A matriz no tick"; DEC-0061) adds three: a stun or a hold ends a wall run as the
+# lost contact would, and lets the grapple go as the distance would, on the first tick the
+# movement runs after the contact, the cable still flying dropped on the tick it would attach;
+# and no wall run starts while a swing, a stance, a stun or a hold keeps the hands busy.
+# The strike per impulse is stamped here, in impulse_tick (combate.md, "Um golpe por pulo";
+# DEC-0053 §1): the body leaving the floor standing, the double jump, the wall jump and every
+# release of the grapple; the combat reads it.
 # Another fighter's head is never floor for the rules (movimento.md, "O corpo": "A cabeça do
 # outro"; TASK-10.7): the engine's on_floor stays its verdict, which contour D aligns with
 # (DEC-0025 §2; DEC-0037), and every rule that asked it for a floor jump, a dash, a renewal or the
@@ -66,28 +73,38 @@ static func before_move(
 	if next.grapple_fired_tick != FighterState.NEVER:
 		var pull_from := next.grapple_fired_tick + config.grapple_attach_ticks
 		if tick >= pull_from:
-			# The cable has flown (movimento.md, "Gancho": "Tempo até prender"): the pull is a
-			# committed mode that ends whatever mode the body was in (DEC-0041).
-			if next.mode != FighterState.Mode.GRAPPLE:
-				next.mode = FighterState.Mode.GRAPPLE
-				next.mode_since = tick
-			if not _releases(next, position, velocity, config, tick):
-				return _pull(next, position, config)
-			# The release ("Como solta"): the end stamped for the cooldown, no cable in the air, the
-			# mode of the floor's verdict, and this tick runs free on the incoming velocity.
-			next.grapple_end_tick = tick
-			next.grapple_fired_tick = FighterState.NEVER
-			next.mode = FighterState.Mode.GROUND if stands(state) else FighterState.Mode.AIR
-			next.mode_since = tick
+			if stilled:
+				# (d) A hit or a grab taken lets the grapple go on the first tick the movement runs
+				# from the tick the cable attaches: in the pull, after the contact's freeze, as the
+				# distance would; with the cable still flying, never pulling (combate.md, "A matriz
+				# no tick": "O golpe derruba da parede e solta o gancho"; DEC-0061 §7).
+				_let_go(next, state, tick)
+			else:
+				# The cable has flown (movimento.md, "Gancho": "Tempo até prender"): the pull is a
+				# committed mode that ends whatever mode the body was in (DEC-0041).
+				if next.mode != FighterState.Mode.GRAPPLE:
+					next.mode = FighterState.Mode.GRAPPLE
+					next.mode_since = tick
+				if not _releases(next, position, velocity, config, tick):
+					return _pull(next, position, config)
+				_let_go(next, state, tick)
 	if next.mode == FighterState.Mode.WALL_RUN:
-		if tick - next.mode_since < config.wall_run_max_ticks:
+		if stilled:
+			# Knocked off (combate.md, "A matriz no tick": "O golpe derruba da parede"; DEC-0061
+			# §7): on the first tick the movement runs after the contact, the run ends as by the
+			# lost contact, the body in the air on the velocity it had, the double jump as the
+			# entry left it; the same wall refuses it until the floor or another wall (DEC-0048).
+			next.mode = FighterState.Mode.AIR
+			next.mode_since = tick
+		elif tick - next.mode_since < config.wall_run_max_ticks:
 			return _wall_run(next, velocity, input, config, tick)
-		# The end by time (movimento.md, "Corrida na parede": "Duração máxima"): from this tick
-		# the body is in the air with the double jump as the entry left it, and the wall has no
-		# coyote, so a press now is the double jump when it is there ("Pulo da parede no voo";
-		# DEC-0047 §2).
-		next.mode = FighterState.Mode.AIR
-		next.mode_since = tick
+		else:
+			# The end by time (movimento.md, "Corrida na parede": "Duração máxima"): from this tick
+			# the body is in the air with the double jump as the entry left it, and the wall has no
+			# coyote, so a press now is the double jump when it is there ("Pulo da parede no voo";
+			# DEC-0047 §2).
+			next.mode = FighterState.Mode.AIR
+			next.mode_since = tick
 	# On the floor the body rests on it; the engine keeps it there and slides it along ramps. A head
 	# is air: its gravity pulls (movimento.md, "O corpo": "A cabeça do outro").
 	var vertical := 0.0 if stands(state) else _gravity(velocity.y, config)
@@ -127,6 +144,7 @@ static func before_move(
 			horizontal = _turn(current, input)
 			next.jumps_used = 2
 			next.double_jump_tick = tick
+			next.impulse_tick = tick
 			Stamina.spend(next, config, tick, config.double_jump_cost)
 			_clear_slot(next)
 		# Otherwise the press waits in the slot while its window lives: the double jump spent or
@@ -148,6 +166,16 @@ static func before_move(
 		# cooldown or with the bar short, it dashes on the first tick it can (movimento.md, "Dash"
 		# and "Perdão").
 	return _asking(_plan(next, horizontal, vertical), config, tick)
+
+
+# Whether a mode is in the air for the combat (glossario.md, "No ar"; combate.md, "A matriz no
+# tick": "Os nomes no código"): the air, the wall run and the pull. Nobody defends there, and only
+# the light of the AIR mode comes out, as the strike that descends; the floor and the dash are not.
+static func is_airborne(mode: FighterState.Mode) -> bool:
+	return (
+		mode == FighterState.Mode.AIR or mode == FighterState.Mode.WALL_RUN
+		or mode == FighterState.Mode.GRAPPLE
+	)
 
 
 # Puts the presses of the movement in the slot. One slot for every command: a new press takes it
@@ -265,9 +293,11 @@ static func after_move(
 			next.mode_since = tick
 		# The pull has no coyote (movimento.md, "Gancho": "Coyote do gancho": "não existe"):
 		# leaving the floor pulled stamps nothing, so after the release the first press in the air
-		# is the double jump.
+		# is the double jump. Leaving it standing otherwise, by the jump, off a ledge or in a
+		# dash, is an impulse; the coyote's jump is the ledge's (combate.md, "Um golpe por pulo").
 		if not pulled:
 			next.left_floor_tick = tick
+			next.impulse_tick = tick
 	next.on_floor = facts.on_floor
 	if by_contact and not facts.on_floor:
 		_read_wall(next, facts, config, tick)
@@ -432,6 +462,19 @@ static func _fire(next: FighterState, point: Vector3, tick: int) -> void:
 		_leave_wall(next, tick)
 
 
+# The release (movimento.md, "Gancho": "Como solta"): the end stamped for the cooldown, no cable in
+# the air, and an impulse (combate.md, "Um golpe por pulo"); out of the pull, the mode of the
+# floor's verdict, and this tick runs free on the incoming velocity. A cable dropped while still
+# flying leaves the mode as it was.
+static func _let_go(next: FighterState, state: FighterState, tick: int) -> void:
+	next.grapple_end_tick = tick
+	next.grapple_fired_tick = FighterState.NEVER
+	next.impulse_tick = tick
+	if next.mode == FighterState.Mode.GRAPPLE:
+		next.mode = FighterState.Mode.GROUND if stands(state) else FighterState.Mode.AIR
+		next.mode_since = tick
+
+
 # The releases of the pull, checked at the start of every attached tick, its first included, in
 # this order (movimento.md, "Gancho": "Como solta", "Trava", "O pulo na puxada"):
 # (a) a jump pressed on or after the pull's first tick, spent here: no jump comes out, and the
@@ -573,6 +616,7 @@ static func _wall_run(
 		horizontal += next.wall_normal * config.wall_jump_push
 		next.jumps_used = maxi(next.jumps_used, 1)
 		next.wall_jump_tick = tick
+		next.impulse_tick = tick
 		next.mode = FighterState.Mode.AIR
 		next.mode_since = tick
 		_clear_slot(next)
@@ -636,7 +680,10 @@ static func _read_wall(
 # double jump stay as they are, spent or available (DEC-0047 §2; the "fake na parede"). Another
 # wall renews the double jump. Every entry clears the floor's coyote, so a run that starts and
 # ends within 100 ms of the floor leaves the double jump, never the full one ("O coyote do chão na
-# entrada"; Q-35); the next tick zeroes the vertical and sets the speed (_wall_run).
+# entrada"; Q-35); the next tick zeroes the vertical and sets the speed (_wall_run). With the hands
+# busy, in a swing, a stance, a stun or a hold, no run starts: it starts on the first tick they are
+# free, if the body still touches the wall fast enough (the hands' rule; combate.md, "A parede
+# espera as mãos"; F-223 §2; DEC-0061 §1 and §10).
 static func _enter_wall(
 	next: FighterState,
 	facts: MoveFacts,
@@ -644,6 +691,8 @@ static func _enter_wall(
 	config: MovementConfig,
 	tick: int,
 ) -> void:
+	if holds_commands(next):
+		return
 	var same := facts.wall_id == next.wall_id
 	same = same and normal.dot(next.wall_normal) >= config.wall_same_face_cos
 	if same and next.mode_since != next.wall_jump_tick:

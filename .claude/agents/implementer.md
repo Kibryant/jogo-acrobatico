@@ -18,6 +18,7 @@ Rules:
 - Never add a dependency, addon or tool. Never change `project.godot` silently.
 - Format with `bash tools/check_format.sh --fix`, then run `bash tools/gate.sh` and paste its last lines.
 - Never use `--no-verify` and never weaken a check.
+- A test from a past task changes only with Arthur's ok, with one standing exception (DEC-0062): a test that lists a closed set (an option's accepted values and the error message that names them, the state's fields, the replay header's lines or keys, a trace's columns) may gain the item this task adds, written like the other items. Name the file and line in your report. Removing or changing anything it already checks is NEEDS_CONTEXT.
 
 After the status line, report in English:
 1. What changed, file by file, and why.

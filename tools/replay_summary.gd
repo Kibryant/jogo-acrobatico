@@ -20,6 +20,11 @@
 # techs and the tech rate. The press of the guard break by whoever is GRABBED, after the contact
 # and up to the last held tick, is the tech: no click, it counts only in the line "Agarrado:". A
 # press of the guard break later in GRABBED, still unable to act, is a press like any other.
+# TASK-12.5 adds the strike that descends (testes-e-entrega.md §4, "O golpe que desce"; DEC-0061):
+# it has no key, so its clicks are the light's, and a light's click that fired as the strike counts
+# as a light's click that fired; its swings have a sub-line of their own below the light's. Two
+# reasons join the clicks that never fired, before "off the floor": the cable of the grapple in the
+# air, and the flight's strike already spent.
 # A tool, out of both exports (export_presets.cfg leaves tools/ out): no class_name, preloaded.
 extends RefCounted
 
@@ -64,6 +69,12 @@ const STUN := &"stun"
 ## Held by a grab, GRABBING or GRABBED (TASK-12.4): "no agarrão".
 const IN_GRAB := &"in_grab"
 const STANCE := &"stance"
+## The tick started with the grapple's cable in the air, flying or pulling (TASK-12.5): "com o cabo
+## no ar".
+const CABLE_OUT := &"cable_out"
+## A light's click on a tick that started in the AIR mode with the flight's strike already spent
+## (TASK-12.5; combate.md, "Um golpe por pulo"): "sem golpe no voo".
+const STRIKE_SPENT := &"strike_spent"
 const OFF_FLOOR := &"off_floor"
 const NO_STAMINA := &"no_stamina"
 const OTHER := &"other"
@@ -73,6 +84,8 @@ const REASONS: Array[StringName] = [
 	STUN,
 	IN_GRAB,
 	STANCE,
+	CABLE_OUT,
+	STRIKE_SPENT,
 	OFF_FLOOR,
 	NO_STAMINA,
 	OTHER,
@@ -118,7 +131,8 @@ const PRIORITY: Array[StringName] = [
 	FighterCommand.CHARGED_ATTACK,
 	FighterCommand.LIGHT_ATTACK,
 ]
-## The moves, in the order their lines print: the sword's, then the guard break (TASK-12.4).
+## The moves, in the order their lines print: the sword's, then the guard break (TASK-12.4). The
+## strike that descends is no key's move: its lines are a sub-line of the light's (TASK-12.5).
 const MOVES: Array[StringName] = [
 	FighterCommand.LIGHT_ATTACK,
 	FighterCommand.CHARGED_ATTACK,
@@ -728,7 +742,7 @@ func _follow_swing(
 		born.move = end.action_move
 		born.fire_tick = fed.tick
 		born.press_tick = fed.tick
-		if used != null and used.command == born.move:
+		if used != null and used.command == _click_of(born.move):
 			born.press_tick = used.tick
 		born.chained = start.action == FighterState.Action.RECOVERY
 		report.swings.append(born)
@@ -890,12 +904,40 @@ func _judge_clicks(tracker: Tracker, fed: Feed, start: FighterState, fresh: Arra
 			press.reason = IN_GRAB
 		elif Combat.in_stance(end):
 			press.reason = STANCE
-		elif start.mode != FighterState.Mode.GROUND or not Movement.stands(start):
+		elif start.grapple_fired_tick != FighterState.NEVER:
+			press.reason = CABLE_OUT
+		elif _strike_spent(press.command, start):
+			press.reason = STRIKE_SPENT
+		elif _off_floor(press.command, start):
 			press.reason = OFF_FLOOR
 		elif Stamina.at(start, _movement, fed.tick) < _cost(press.command):
 			press.reason = NO_STAMINA
 		else:
 			press.reason = OTHER
+
+
+# A light's click on a tick that started in the AIR mode with the flight's strike spent: the last
+# impulse not newer than the last strike that descends (combate.md, "Um golpe por pulo").
+static func _strike_spent(command: StringName, start: FighterState) -> bool:
+	if command != FighterCommand.LIGHT_ATTACK or start.mode != FighterState.Mode.AIR:
+		return false
+	return start.impulse_tick <= start.air_light_tick
+
+
+# Off the floor: the tick did not start standing on a floor of its own. For the light, the AIR
+# mode is not off the floor: with the flight's strike free and no cable out, the click comes out
+# as the strike that descends (testes-e-entrega.md §4, "Os cliques que não saíram").
+static func _off_floor(command: StringName, start: FighterState) -> bool:
+	if command == FighterCommand.LIGHT_ATTACK and start.mode == FighterState.Mode.AIR:
+		return false
+	return start.mode != FighterState.Mode.GROUND or not Movement.stands(start)
+
+
+# The key's move a swing of this move fires from: the strike that descends is the light's click.
+static func _click_of(move: StringName) -> StringName:
+	if move == FighterCommand.AIR_LIGHT:
+		return FighterCommand.LIGHT_ATTACK
+	return move
 
 
 func _cost(move: StringName) -> float:
@@ -1139,6 +1181,8 @@ func _move_lines(report: FighterReport, move: StringName) -> PackedStringArray:
 		if swing.move == move:
 			swings.append(swing)
 	out.append("    %s" % _clicks_text(clicks, swings))
+	if move == FighterCommand.LIGHT_ATTACK:
+		out.append_array(_strike_lines(report))
 	var lost: Array[Press] = []
 	for press: Press in clicks:
 		if press.fired_tick < 0:
@@ -1160,6 +1204,46 @@ func _move_lines(report: FighterReport, move: StringName) -> PackedStringArray:
 	if not targets.is_empty():
 		out.append("    %s" % targets)
 	out.append("    %s" % _speed_text(report, move))
+	return out
+
+
+# "O golpe que desce" (testes-e-entrega.md §4; TASK-12.5): below the light's lines, a sub-line of
+# its own with the light's counts, the swings that fired, the chained ones, the result, the
+# distances and the target's health; the reach is the flat light's.
+func _strike_lines(report: FighterReport) -> PackedStringArray:
+	var out := PackedStringArray()
+	var move := FighterCommand.AIR_LIGHT
+	var swings: Array[Swing] = []
+	for swing: Swing in report.swings:
+		if swing.move == move:
+			swings.append(swing)
+	var title := _move_name(move)
+	if swings.is_empty():
+		out.append("    %s: nenhum saiu" % title)
+		return out
+	var waited := 0
+	var chained := 0
+	for swing: Swing in swings:
+		waited += 1 if swing.fire_tick > swing.press_tick else 0
+		chained += 1 if swing.chained else 0
+	out.append(
+		"    %s: %s, dos quais %s na vaga; %s no fim do anterior"
+		% [
+			title,
+			_counted(swings.size(), "saiu", "saíram"),
+			_counted(waited, "esperou", "esperaram"),
+			_counted(chained, "emendado", "emendados"),
+		],
+	)
+	out.append("      %s" % _results_text(swings, move))
+	var misses := _misses_text(swings, move)
+	if not misses.is_empty():
+		out.append("      %s" % misses)
+	for line: String in _distance_lines(swings, move):
+		out.append("  %s" % line)
+	var targets := _targets_text(swings)
+	if not targets.is_empty():
+		out.append("      %s" % targets)
 	return out
 
 
@@ -1580,6 +1664,8 @@ static func _move_name(move: StringName) -> String:
 			return "Carregado"
 		FighterCommand.GUARD_BREAK:
 			return "Quebra"
+		FighterCommand.AIR_LIGHT:
+			return "Golpe que desce"
 	return String(move)
 
 
@@ -1633,6 +1719,10 @@ static func _reason_count(reason: StringName, count: int) -> String:
 			return "%s no agarrão" % whole(count)
 		STANCE:
 			return "%s na postura" % whole(count)
+		CABLE_OUT:
+			return "%s com o cabo no ar" % whole(count)
+		STRIKE_SPENT:
+			return "%s sem golpe no voo" % whole(count)
 		OFF_FLOOR:
 			return "%s fora do chão" % whole(count)
 		NO_STAMINA:

@@ -1,5 +1,5 @@
 ---
-revisado_em: 2026-10-28
+revisado_em: 2026-12-07
 fontes: [F-001, F-050, F-051, F-052, F-053, F-054, F-056, F-058, F-059, F-061, F-062, F-063, F-100, F-121, F-122, F-137, F-139, F-140, F-141, F-146, F-147, F-148, F-152, F-153, F-156, F-157, F-158, F-161, F-162, F-170, F-172, F-173, F-174, F-175, F-182]
 ---
 
@@ -213,6 +213,16 @@ Leituras v0 do Claude (DEC-0017), na cápsula e na espada de blocos, antes do ma
 - **Os tremores:** o parry treme a câmera do lutador que este PC vê, 150 ms a 1,0°, dos dois lados, cada um pelo próprio evento. No carregado que pega, a câmera de quem levou treme 200 ms a 1,5°, e a de quem bateu, 200 ms à metade da amplitude, 0,75° (`hit_shake_attacker_share`, 0,5; `combate.md`: "metade em quem bateu"); a metade de quem bateu toca pelo mesmo evento do golpe levado, no tick seguinte ao contato. O leve não treme quem bate. Todos respeitam a opção "Tremor da câmera".
 - **O token no HUD:** as quatro formas novas cabem no círculo da marca, como as outras: o hexágono regular, a cruz de duas barras em X, o anel com a espessura de metade do raio e a estrela de cinco pontas, com as pontas de dentro a 45 % do raio.
 
+### O golpe que desce na tela (TASK-12.5)
+
+O sinal nasce com a manobra (F-139; "Toda manobra nasce com o seu sinal"; TASK-12.5, critério 10). Números v0 do Claude (DEC-0017), na cápsula e na espada de blocos, antes do manequim (DEC-0050) e do som (TASK-12.6). A regra do golpe está no `combate.md`, "A matriz no tick".
+
+- **A espada no golpe que desce:** a preparação vai do repouso do leve ("O leve na tela"), sem inclinação, à pose do fim da preparação já no cone, em linha reta, tick a tick: a mão a −80°, a 0,42 m do eixo e 0,42 m abaixo dos 1,3 m, e a lâmina a −150°, 45° abaixo do plano. A recuperação volta do fim do arco inclinado ao repouso, também em linha reta. No ativo, a mão e a lâmina ficam onde a regra mede, no fim da fatia do tick, com a inclinação (`Blade.segment`), em vermelhão `#D55E00`.
+- **O rastro do cone:** o anel do rastro do leve, de 0,6 a 2,0 m do pivô, ao longo da lâmina (0,42 a 1,41 m do eixo), mas na superfície do cone que a lâmina varre, 45° abaixo da altura da mão, do começo do arco até o fim da fatia exibida, em vermelhão a 40 %. Some em 200 ms, como o do leve.
+- **O acerto:** o flash e o tremor são os do leve ("O leve na tela"; `combate.md`, a linha "Leve acerta" de "O hitstop e o tremor").
+- **A queda da parede e a soltura pelo golpe:** nenhum sinal novo. O flash do golpe toca em C + 1, e em C + 1 + h o rastro da corrida acaba ("O rastro da corrida", em "A parede na tela") e o cabo some ("O cabo", em "O gancho na tela"), pelos carimbos de sempre, no tick em que acontecem.
+- **O aperto sem golpe no voo:** sem sinal, como todo aperto que espera na vaga.
+
 ### Onde o sinal mora
 
 No mundo: a pose, o rastro e o brilho na arma. O HUD repete com forma e cor, e cobre o que está fora da tela (F-053 §5). Nunca só por cor (F-053 §2.2).
@@ -325,7 +335,7 @@ Leituras v0 do Claude, que o Arthur julga jogando (DEC-0017; F-152). O sinal nas
 
 - **O escorregão:** o rastro curto do dash, da parede e da puxada, a mesma caixa translúcida a 40 %, acompanha quem escorrega de uma cabeça, do ponto em que o corpo estava há 200 ms até ele. Some em 200 ms depois de ele sair. Toca uma vez por pouso, pelo tick em que o contato com a cabeça começou (DEC-0031 §6). Ele lê como "o jogo me empurrou", e não como um bug.
 - **O modo:** o HUD diz "No ar" em cima de uma cabeça, porque para as regras é ar.
-- **O boneco:** o segundo lutador do Sozinho, parado no `SpawnB`, usa o tom do outro lutador, o mais escuro, como um adversário.
+- **O boneco:** o segundo lutador do Sozinho, parado no `SpawnB` (com o `--dummy=lights`, no meio do par de 4 m entre o `Block3m` e a `ParedeLonga`; `partida.md`, "O boneco que encadeia leves"), usa o tom do outro lutador, o mais escuro, como um adversário.
 - **A borda:** as quatro paredes de 50 m não fazem sombra (`movimento.md`, "Métricas de nível"); a cor delas está em "A cara da arena" (TASK-10.12).
 - **A tampa da arena:** a placa sobre a borda, a 50 m, é invisível: não tem malha, então ninguém a vê e ela não faz sombra. Só o corpo do lutador a sente, quando a cabeça bate nela (DEC-0049 §1; F-170; `movimento.md`, "Métricas de nível": "A tampa da arena").
 - **Nenhum ativo novo** entra (DEC-0029).

@@ -5,7 +5,9 @@
 class_name CombatConfig
 extends RefCounted
 
-## The moves of a combat by their IDs, in the order CombatData holds them (TASK-12.3; TASK-12.4).
+## The moves of a combat's data by their IDs, in the order CombatData holds them (TASK-12.3;
+## TASK-12.4). The strike that descends is no move of the data: it is the light's, tilted
+## (attacks[FighterCommand.AIR_LIGHT]; TASK-12.5).
 const MOVES: Array[StringName] = [
 	FighterCommand.LIGHT_ATTACK,
 	FighterCommand.CHARGED_ATTACK,
@@ -14,7 +16,7 @@ const MOVES: Array[StringName] = [
 
 var tickrate: int
 # The moves by their ID, the StringName the slot holds and the state carries (FighterCommand;
-# FighterState.action_move).
+# FighterState.action_move), and the strike that descends, which only the state carries.
 var attacks: Dictionary[StringName, AttackConfig] = { }
 # m: the hand off the attacker's axis and above its feet, and the blade from the hand to the tip.
 var hand_offset: float
@@ -64,6 +66,11 @@ static func create(data: CombatData, tickrate: int) -> CombatConfig:
 			data.hand_height_m,
 			reach,
 		)
+	# The strike that descends (combate.md, "A matriz no tick": "Tempos, custo, dano, tranco e
+	# paradinha são os do leve"; DEC-0061 §4): the light's numbers, its arc tilted down.
+	var air_light := AttackConfig.create(data.light_attack, tickrate, data.hand_height_m, reach)
+	air_light.tilt = deg_to_rad(data.air_light_tilt_deg)
+	config.attacks[FighterCommand.AIR_LIGHT] = air_light
 	config.hand_offset = data.hand_offset_m
 	config.hand_height = data.hand_height_m
 	config.blade_length = data.blade_length_m

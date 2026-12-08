@@ -24,6 +24,12 @@ extends Resource
 ## The thickness of the contact (combate.md, "A lâmina e o contato": "Raio da lâmina").
 @export var blade_radius_m: float
 
+## The strike that descends, the light pressed in the air, tilts every blade of the light's arc
+## this far below the hand's plane (combate.md, "A lâmina e o contato": "O leve no ar: o mesmo
+## arco, inclinado 45° para baixo"; "A matriz no tick"; DEC-0061 §4). From 0, the flat arc, up to
+## but not 90.
+@export var air_light_tilt_deg: float
+
 @export_group("Guard")
 ## The guard rises this long after the button goes down, and blocks from then on (combate.md, "O
 ## bloqueio, a guarda andando e a stamina": "Segurar a tecla levanta a guarda em 100 ms").
@@ -85,10 +91,11 @@ extends Resource
 
 
 # The move of an ID, FighterCommand's (FighterState.action_move): the light attack, the charged
-# attack or the guard break; null for a move this combat does not have. The screen reads the shakes
-# this way; the core reads the CombatConfig, made from the same moves (CombatConfig.create).
+# attack or the guard break, and the light attack for the strike that descends, which is the
+# light's data tilted (TASK-12.5); null for a move this combat does not have. The screen reads the
+# shakes this way; the core reads the CombatConfig, made from the same moves (CombatConfig.create).
 func attack(move: StringName) -> AttackData:
-	if move == FighterCommand.LIGHT_ATTACK:
+	if move == FighterCommand.LIGHT_ATTACK or move == FighterCommand.AIR_LIGHT:
 		return light_attack
 	if move == FighterCommand.CHARGED_ATTACK:
 		return charged_attack
@@ -120,6 +127,7 @@ func validate() -> PackedStringArray:
 		_positive_error("hand_height_m", hand_height_m, "the hand sits above the feet"),
 		_positive_error("blade_length_m", blade_length_m, "a blade needs a length"),
 		_not_negative_error("blade_radius_m", blade_radius_m, "a radius cannot be negative"),
+		_tilt_error(),
 		_positive_error("max_health", max_health, "a fighter needs some health"),
 		_not_negative_refill_error(),
 		_guard_raise_error(),
@@ -157,6 +165,16 @@ static func _positive_error(field: String, value: float, why: String) -> String:
 static func _not_negative_error(field: String, value: float, why: String) -> String:
 	if value < 0.0:
 		return "%s is %s: %s" % [field, value, why]
+	return ""
+
+
+# From the flat arc, 0, up to but not 90: a blade pointing straight down sweeps nothing.
+func _tilt_error() -> String:
+	if air_light_tilt_deg < 0.0 or air_light_tilt_deg >= 90.0:
+		return (
+			"air_light_tilt_deg is %s: a tilt goes from 0 up to but not 90 degrees"
+			% air_light_tilt_deg
+		)
 	return ""
 
 

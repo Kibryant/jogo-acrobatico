@@ -73,6 +73,9 @@ func play(
 	for slot: int in replay.fighter_count():
 		var input_owner := host.multiplayer.get_unique_id()
 		var fighter := game_match.spawn_fighter(slot, input_owner, first_tick)
+		# The dummy of --dummy=lights, placed and stamina-free as the live game had it (TASK-12.5).
+		if slot == Match.DUMMY_SLOT and replay.lights_dummy():
+			game_match.make_lights_dummy(fighter)
 		fighter.input.play_rows(ReplaySource.by_tick(replay, slot))
 		fighters.append(fighter)
 	var result := Result.new()

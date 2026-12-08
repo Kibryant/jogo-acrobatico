@@ -19,3 +19,8 @@ const PARRY := &"parry"
 # The guard break (combate.md, "A quebra, o tech e a esquiva no tick"; DEC-0058 §1): only
 # Combat.step writes it into the slot; a move's ID too. Its press by whoever is grabbed is the tech.
 const GUARD_BREAK := &"guard_break"
+# The strike that descends (combate.md, "A matriz no tick": "Os nomes no código"; DEC-0061): the
+# light pressed in the AIR mode, with the flight's strike free. No key presses it and the slot
+# never holds it: Combat.step turns the light in the slot into it when it fires, and it is a move's
+# ID in the CombatConfig and in the state.
+const AIR_LIGHT := &"air_light"

@@ -2,8 +2,8 @@
 # tela"; DEC-0031 §1, §4 and §5; TASK-12.6): one SoundData per sound of the table, read by
 # TokenSounds by the state on screen, never by the simulation. A state's sound plays when the state
 # first shows; an impact's, when its stamp first shows. The ranged weapon's draw waits for the bow,
-# and the killing blow's deeper thud for the match's KO (TASK-12.7). Only a PC with a screen loads
-# it (Match).
+# and the killing blow's deeper thud for the match's KO (TASK-12.7), by the order the orchestrator
+# gave the tasks, not by a decision. Only a PC with a screen loads it (Match).
 class_name SoundsData
 extends Resource
 

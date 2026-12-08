@@ -7,8 +7,9 @@
 # each other, swing four lights: both on the same tick, the trade, then one each; each lands. Each
 # light plays three sounds, its windup's "whoosh", its active's "swish" and the "thud" of the hit it
 # lands, so the scene's events are 12, and the sounds presented must be 12 too, never one more for
-# the up to 8 runs of each tick. The match's own TokenSounds, headless, counts the decision to play;
-# a second one, given the sounds, creates one player for each.
+# the up to 7 runs of each tick, once new and up to 6 times again (each loop runs the fresh tick and
+# the 6 before it). The match's own TokenSounds, headless, counts the decision to play; a second
+# one, given the sounds, creates one player for each.
 extends GdUnitTestSuite
 
 const NetfoxTicks := preload("res://test/support/netfox_ticks.gd")

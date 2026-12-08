@@ -102,7 +102,9 @@ static func shown_sounds(fighter: Fighter) -> Array[Event]:
 			if not _grabs(fighter, state):
 				shown.append(Event.new(fighter, Kind.SWING, Combat.active_began(state)))
 		FighterState.Action.BLOCK:
-			if _rises_from_rest(fighter, state):
+			# Only a guard raised from rest: one the core puts back up after a blockstun, the button
+			# still held, never went down (Combat.guard_raised_from_rest).
+			if fighter.combat != null and Combat.guard_raised_from_rest(state, fighter.combat):
 				shown.append(Event.new(fighter, Kind.GUARD_RAISE, state.action_since))
 		FighterState.Action.PARRY:
 			shown.append(Event.new(fighter, Kind.PARRY_WINDOW, state.action_since))
@@ -178,15 +180,6 @@ static func _grabs(fighter: Fighter, state: FighterState) -> bool:
 		return false
 	var attack: AttackConfig = fighter.combat.attacks[state.action_move]
 	return attack.grab
-
-
-# Whether the guard in progress rose from rest. After a blockstun with the button still held, the
-# core puts the guard up at once, as if it had risen for its ticks: its start is the stun's end
-# minus the raise (Combat._end_stun), and it makes no sound, because it never went down.
-static func _rises_from_rest(fighter: Fighter, state: FighterState) -> bool:
-	if fighter.combat == null:
-		return true
-	return state.action_since + fighter.combat.guard_raise_ticks != state.stun_until_tick
 
 
 # Whether the hit on fighter landed in the windup of a move with armor, which it did not stop: the

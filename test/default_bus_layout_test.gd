@@ -6,6 +6,9 @@
 # While a sound plays on "leitura", music and ambience go down about 12 dB, and come back after it.
 # The drop is measured in the engine itself: without a screen, Godot's dummy audio driver still
 # mixes in real time, in blocks of about 93 ms, and every bus keeps the peak of its last block.
+# Each step waits for what the meters show, never for a fixed time: a runner that stalls the mix
+# only makes the test slower, and a step gives up after PHASE_TIMEOUT_MS, which only a behaviour
+# that never comes reaches.
 # A steady tone plays on "musica" and on "ambiente", and a steady burst on "leitura" at the peak of
 # the loudest token, the "clang" at 0 dB on a file at -1 dBFS, and at that of the quietest, the
 # guard's rise at -14 dB: Godot's compressor lowers in proportion to how far the sidechain is above
@@ -21,6 +24,9 @@ const DUCK_DB := 12.0
 const DUCK_SLACK_DB := 1.5
 # Back after the token: within this of where it was. Not a design number.
 const BACK_SLACK_DB := 1.0
+# The tones settled at their level, the compressors at rest, as a test starts: the one before may
+# have left them still coming back. A hair, not a design number.
+const SETTLED_DB := 0.2
 # The tones under test: the music and the ambience at -20 dBFS, two notes apart.
 const TONE_DB := -20.0
 const TONE_HZ: Array[float] = [440.0, 220.0]
@@ -29,11 +35,12 @@ const BURST_HZ := 1000.0
 # -1 dBFS; the clang plays at 0 dB, the guard's rise at -14 dB).
 const LOUDEST_DB := -1.0
 const QUIETEST_DB := -15.0
-# ms: the timing of a measurement, wide enough for blocks of 93 ms. Not design numbers.
-const SETTLE_MS := 500
+# ms of mixed audio in the burst: the mix plays all of it, however late it runs, so the drop shows
+# on several blocks. Not a design number.
 const BURST_MS := 700
-const DUCK_FROM_MS := 250
-const BACK_AFTER_MS := 900
+# ms a step may wait for the meters: the tones showing, the drop, the way back. Far past the
+# blocks of 93 ms and any stall of the mix a runner has. Not a design number.
+const PHASE_TIMEOUT_MS := 10000
 const RATE := 44100
 
 var _players: Array[AudioStreamPlayer] = []
@@ -85,27 +92,42 @@ func test_the_quietest_token_lowers_them_about_12_db_too() -> void:
 
 
 # Plays the tones, then the burst at level dBFS on "leitura", and reads the meters: where they sit
-# before, the lowest while the burst plays, and where they sit after it.
+# once the tones show, the lowest block of each bus while the burst plays, and where they sit once
+# they came back after it.
 func _assert_ducks(level: float) -> void:
 	for index: int in DUCKED.size():
 		_play(DUCKED[index], _sine(TONE_HZ[index], true, 1000), TONE_DB)
-	await _wait_ms(SETTLE_MS)
+	# Until the tones show on the meters, settled at their level.
 	var before := _peaks()
+	var deadline := Time.get_ticks_msec() + PHASE_TIMEOUT_MS
+	while not _all_within(before, _same(TONE_DB), SETTLED_DB):
+		if Time.get_ticks_msec() > deadline:
+			break
+		await get_tree().process_frame
+		before = _peaks()
 	for index: int in DUCKED.size():
 		assert_float(before[index]).override_failure_message("%s is silent" % DUCKED[index]) \
 				.is_equal_approx(TONE_DB, DUCK_SLACK_DB)
-	_play(READING, _sine(BURST_HZ, false, BURST_MS), level)
-	await _wait_ms(DUCK_FROM_MS)
-	var lowest := _peaks()
-	# The lowest block while the burst still plays: the window ends 100 ms before it does.
-	var until := Time.get_ticks_msec() + BURST_MS - DUCK_FROM_MS - 100
-	while Time.get_ticks_msec() < until:
+	var burst := _play(READING, _sine(BURST_HZ, false, BURST_MS), level)
+	# Until the drop shows on both buses and the burst is over: the lowest block of each.
+	var lowest: Array[float] = []
+	lowest.assign(before)
+	deadline = Time.get_ticks_msec() + PHASE_TIMEOUT_MS
+	while burst.playing or not _all_dropped(before, lowest, DUCK_DB - DUCK_SLACK_DB):
+		if Time.get_ticks_msec() > deadline:
+			break
 		await get_tree().process_frame
 		var now := _peaks()
 		for index: int in DUCKED.size():
 			lowest[index] = minf(lowest[index], now[index])
-	await _wait_ms(BACK_AFTER_MS)
+	# Until they come back to where they were.
 	var after := _peaks()
+	deadline = Time.get_ticks_msec() + PHASE_TIMEOUT_MS
+	while not _all_within(after, before, BACK_SLACK_DB):
+		if Time.get_ticks_msec() > deadline:
+			break
+		await get_tree().process_frame
+		after = _peaks()
 	for index: int in DUCKED.size():
 		var drop := before[index] - lowest[index]
 		var message := "%s at %.1f dBFS: %.1f dB before, %.1f while, %.1f after" % [
@@ -131,8 +153,28 @@ func _peaks() -> Array[float]:
 	return peaks
 
 
-func _wait_ms(ms: int) -> void:
-	await get_tree().create_timer(ms / 1000.0).timeout
+# Whether every bus sits within slack dB of its own level in levels.
+static func _all_within(peaks: Array[float], levels: Array[float], slack: float) -> bool:
+	for index: int in peaks.size():
+		if absf(peaks[index] - levels[index]) > slack:
+			return false
+	return true
+
+
+# Whether every bus fell at least depth dB from before to lowest.
+static func _all_dropped(before: Array[float], lowest: Array[float], depth: float) -> bool:
+	for index: int in before.size():
+		if before[index] - lowest[index] < depth:
+			return false
+	return true
+
+
+# The same level for every bus.
+static func _same(level: float) -> Array[float]:
+	var levels: Array[float] = []
+	for _bus: StringName in DUCKED:
+		levels.append(level)
+	return levels
 
 
 func _play(bus: StringName, stream: AudioStreamWAV, volume_db: float) -> AudioStreamPlayer:

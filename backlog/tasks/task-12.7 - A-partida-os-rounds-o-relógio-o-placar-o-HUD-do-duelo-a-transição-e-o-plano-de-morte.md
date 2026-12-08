@@ -6,6 +6,7 @@ title: >-
 status: To Refine
 assignee: []
 created_date: '2026-10-27 22:02'
+updated_date: '2026-12-08 17:06'
 labels:
   - jogo
 milestone: m-2
@@ -54,3 +55,9 @@ Nenhuma: os números estão no `partida.md`.
 - [ ] #3 Diário da sessão escrito e glossário atualizado
 - [ ] #4 Mudanças registradas em docs/mudancas.md
 <!-- DOD:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+O som do golpe que mata, o "thud" mais grave da tabela dos tokens (visual-e-audio.md, "Os três canais por estado"), entra com o KO nesta task. A TASK-12.6 ligou o som de todos os estados que já existem, e o KO nasce aqui. Quando esta task ficar pronta, ele entra num critério (revisão da TASK-12.6, 08/12/2026).
+<!-- SECTION:NOTES:END -->

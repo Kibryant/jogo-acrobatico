@@ -199,9 +199,10 @@ func test_the_active_of_a_blade_shows_the_swish_and_the_hand_shows_none() -> voi
 	assert_int(_kinds(_acting(FighterState.Action.ACTIVE, GUARD_BREAK, AT)).size()).is_equal(0)
 
 
-# "Bloqueio: um som baixo ao subir": the guard rising from rest, by the tick it began; after a
-# blockstun with the button held the core puts it up at once, the stun's end minus the raise
-# (Combat._end_stun), and it never went down: no sound.
+# "Bloqueio: um som baixo ao subir": the guard rising from rest, by the tick it began. A guard the
+# core put back up after a blockstun, the button still held, never went down: no sound. The core
+# tells which (Combat.guard_raised_from_rest, pinned by test/core/fighter/
+# combat_guard_rise_test.gd); the state below is the guard it leaves on a blockstun's end at AT.
 func test_the_guard_shows_its_sound_only_when_it_rises_from_rest() -> void:
 	await _start()
 	var rising := _one_event(_acting(FighterState.Action.BLOCK, &"", AT))
@@ -210,6 +211,7 @@ func test_the_guard_shows_its_sound_only_when_it_rises_from_rest() -> void:
 		assert_int(rising.stamp).is_equal(AT)
 	var kept := _acting(FighterState.Action.BLOCK, &"", AT - _match.combat.guard_raise_ticks)
 	kept.stun_until_tick = AT
+	assert_bool(Combat.guard_raised_from_rest(kept, _match.combat)).is_false()
 	assert_int(_kinds(kept).size()).is_equal(0)
 
 
@@ -288,8 +290,9 @@ func test_each_kind_plays_its_sound_of_the_table() -> void:
 
 
 # Criterion 2: a light that lands plays its windup's "whoosh", the "swish" of its active and the
-# target's "thud", each once and each on the "leitura" bus, with netfox rolling back 7 ticks on
-# every loop, so the windup's tick, the active's and the contact's run up to 8 times each.
+# target's "thud", each once and each on the "leitura" bus, with netfox told on every loop to run
+# again the 6 ticks before the fresh one (the depth of 7), so the windup's tick, the active's and
+# the contact's run up to 7 times each: once new and up to 6 times again (rede.md §4).
 func test_a_light_plays_its_three_sounds_once_each_on_the_reading_bus() -> void:
 	await _start()
 	var target := await _add_target()
@@ -353,6 +356,10 @@ func test_the_guard_plays_its_rise_once_and_a_blocked_light_its_tunk() -> void:
 	)
 	assert_int(target.state.action).override_failure_message("the guard did not stay up") \
 			.is_equal(FighterState.Action.BLOCK)
+	# The guard on screen is the one the core put back up after the blockstun, not a new rise.
+	var put_back := "the guard was not put back up after the blockstun"
+	assert_bool(Combat.guard_raised_from_rest(target.state, _match.combat)) \
+			.override_failure_message(put_back).is_false()
 	var expected: Array[String] = [
 		"GuardRaiseSound",
 		"LightWindupSound",

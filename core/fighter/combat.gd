@@ -179,6 +179,17 @@ static func posed_tick(state: FighterState, tick: int) -> int:
 	return maxi(tick, state.frozen_until_tick)
 
 
+## Whether the guard in progress rose from rest, over its guard_raise_ticks, rather than being put
+## back up at once after a blockstun with the button still held (_end_stun), which starts it
+## guard_raise_ticks before the stun's end, as if it had risen for its ticks (combate.md, "O tranco
+## no tick": "a guarda já está alta, sem subir de novo"). False out of the guard. The screen reads
+## it: the guard's sound plays only on a rise (TokenSounds; visual-e-audio.md, "O som na tela").
+static func guard_raised_from_rest(state: FighterState, combat: CombatConfig) -> bool:
+	if state.action != FighterState.Action.BLOCK:
+		return false
+	return state.action_since + combat.guard_raise_ticks != state.stun_until_tick
+
+
 # Step 1, the defender's side: every contact stamped against me on the tick before, by any
 # fighter of the photo (combate.md, "O leve no tick": "Quem levou"), in name order. A move that
 # grabs holds me when I can be grabbed and does nothing otherwise, before any parry (DEC-0058 §4);
@@ -567,6 +578,7 @@ static func _end_stun(
 	next.action = FighterState.Action.NONE
 	next.action_since = next.stun_until_tick
 	if blocked and input.guard and _can_guard(next):
+		# The start guard_raised_from_rest tells from a rise: the stun's end minus the raise.
 		next.action = FighterState.Action.BLOCK
 		next.action_since = tick - combat.guard_raise_ticks
 

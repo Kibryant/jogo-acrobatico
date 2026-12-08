@@ -18,6 +18,7 @@ Also check, citing `path:line`:
 - Tests go through public interfaces: no reading source files, no mocking private functions. Two written exceptions (DEC-0027): the SyncTest may drive netfox's tick through its internal functions, and a test may read a configuration file that has no runtime API, such as `export_presets.cfg`.
 - Every citation backs its claim: open each (F-xxx §n) or (DEC-xxxx) a changed doc or task cites and check that the claim is really there. A number that lives only in the vitrine or in a task description has no source.
 - Locked tests are unchanged (`bash tools/check_test_locks.sh`).
+- A changed test from a past task carries Arthur's release (an F-xxx or a DEC that names it), or falls under DEC-0062: open its diff and confirm that only the item this task adds entered a list, nothing it already checked was removed, changed or loosened, and the item matches the task's criteria.
 - No secrets, no new dependency without a DEC.
 
 Return, in English:

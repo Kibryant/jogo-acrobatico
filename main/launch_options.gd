@@ -315,7 +315,7 @@ func _read_dummy(given: Dictionary[String, String]) -> void:
 		return
 	var value := given[DUMMY]
 	if not DUMMY_VALUES.has(value):
-		errors.append("--dummy is on, off, guard_break or block, not %s" % value)
+		errors.append("--dummy is on, off, guard_break, block or lights, not %s" % value)
 	elif mode != Mode.SOLO:
 		errors.append("--dummy goes with Sozinho: the server and the clients have no dummy")
 	elif given.has(WATCH):
